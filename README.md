@@ -23,7 +23,9 @@ Projet d'équipe de transformation Data, BI et IA pour GlobalTech Industries (ON
 
 ## Chaîne de données (jalons 5 et 6)
 
-Guide pas à pas pour reconstruire Bronze → Silver → Gold → Power BI dans Microsoft Fabric : [06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md](06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md). Les notebooks sont dans `06_ETL_Data_Quality/notebooks/`.
+Architecture Lambda à deux chaînes, batch (Spark, Fabric) et vitesse (Kafka, Flink) : [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md).
+
+Guide pas à pas pour tout construire : [06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md](06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md). Le code est dans `06_ETL_Data_Quality/notebooks/` (batch) et `06_ETL_Data_Quality/couche_vitesse/` (vitesse).
 
 ## Organisation du dépôt
 

@@ -1,6 +1,8 @@
 # 🗺️ Guide RestedXP — Pipeline RH GlobalTech, du niveau 1 au niveau 60
 
-> Reconstruire la chaîne **Bronze → Silver → Gold → Power BI** dans Microsoft Fabric, **à la main**, quête par quête, sans rien perdre cette fois.
+> Reconstruire la chaîne **Bronze → Silver → Gold → Power BI** dans Microsoft Fabric, **à la main**, quête par quête, sans rien perdre cette fois. Puis ajouter la **chaîne vitesse Kafka + Flink** de l'architecture Lambda.
+>
+> Vue d'ensemble de l'architecture : [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](../05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md).
 
 **Durée estimée :** 4 à 6 heures pour les zones 1 à 8 · **Joueurs :** l'équipe RH (4) · **Version :** 27/11/2026
 
@@ -30,7 +32,9 @@ Les libellés de l'interface Fabric changent régulièrement. Si un bouton n'est
 | 6. Capitale Power BI | 46 → 54 | Modèle sémantique, mesures DAX, rapport de 4 pages | 12 (tableau de bord) |
 | 7. Raid Sécurité | 54 → 58 | Droits par couche, sécurité par pays (RLS) | 7 et 14 (sécurité) |
 | 8. Retour en ville | 58 → 60 | Tout est dans GitHub, livrables exportés | 9, 10, 15 |
-| ⭐ Donjon bonus | — | Couche vitesse Lambda : flux de badges en direct | Architecture Lambda |
+| 9. L'horloge du batch | 60 + | La chaîne batch tourne seule chaque matin | Lambda : couche batch |
+| 10. Les Rapides de Kafka | 60 + | Kafka + Flink : alertes RH à la seconde | Lambda : couche vitesse |
+| ⭐ Donjon bonus | — | Pont vers Fabric : alertes en direct dans un tableau de bord temps réel | Lambda : restitution |
 
 ## Répartition du raid (proposition, à valider en équipe)
 
@@ -344,29 +348,95 @@ Masse salariale brute (devise locale) = SUM ( agg_masse_salariale[total_brut] )
 
 ---
 
-## ⭐ Donjon bonus — La couche vitesse Lambda (Kafka → Flink ≈ Eventstream → Eventhouse)
+## Zone 9 — L'horloge du batch : la chaîne batch tourne seule chaque jour
 
-> Les fichiers du client sont des extraits statiques : aucun système n'envoie de données en continu. Pour **démontrer** la couche vitesse, on rejoue les pointages comme un flux de badges.
+> Couche **batch** de l'architecture Lambda : chaque matin, la chaîne complète recalcule les chiffres officiels.
+
+- [ ] **9.1** ➜ 🧭 Workspace → **+ Nouvel élément → Pipeline de données / Data pipeline** → nom : `pl_rh_quotidien`.
+- [ ] **9.2** ➜ Ajoute 4 activités **Notebook**, une par notebook (`nb_01_bronze` → `nb_02_silver` → `nb_03_gold` → `nb_04_controles`). Relie-les par la flèche verte **« En cas de réussite / On success »** : un notebook ne démarre que si le précédent a réussi.
+- [ ] **9.3** ➜ **Exécuter / Run** une fois à la main.
+  - ✅ Les 4 activités passent au vert. Dans `journal_execution`, un nouveau `run_id` apparaît pour chaque couche.
+- [ ] **9.4** ➜ 🧭 **Planifier / Schedule** → tous les jours à 06:00 (fuseau Europe/Paris) → **Appliquer**.
+- [ ] **9.5** ➜ Ajoute une activité **Office 365 Outlook** (ou Teams) sur la flèche rouge **« En cas d'échec / On failure »** de chaque notebook : le binôme data est prévenu si la chaîne casse.
+
+✅ **Checkpoint 9** : le lendemain matin, `journal_execution` contient un run daté de 06:00, sans ligne KO.
+
+💰 Flux reproductible et planifié (grille : « ETL et Data Warehouse », 10 points).
+
+---
+
+## Zone 10 — Les Rapides de Kafka : la couche vitesse (Kafka + Flink)
+
+> Couche **vitesse** de l'architecture Lambda : chaque badge passe par **Kafka**, et **Flink SQL** applique deux règles à la seconde. Tout tourne sur un poste avec Docker.
 >
-> ⚠️ Ce donjon n'a pas pu être testé de bout en bout. Le simulateur fonctionne en mode `--essai`, mais l'envoi vers Fabric n'a pas été essayé.
+> ✅ **Testé de bout en bout** : 800 badges envoyés, **20 alertes** produites par Flink, soit exactement le nombre attendu (12 journées de plus de 12 h + 18 sorties avant l'entrée − 10 pointages qui cumulent les deux).
 
-- [ ] **B.1** ➜ 🧭 Workspace → **+ Nouvel élément → Eventhouse** → nom : `eh_rh_temps_reel` (une base KQL du même nom est créée).
-- [ ] **B.2** ➜ **+ Nouvel élément → Eventstream** → `es_badges` → source **Point de terminaison personnalisé / Custom endpoint** → **Publier**.
-- [ ] **B.3** ➜ Sur la source : onglet **Event Hub** → copie la **chaîne de connexion** et le **nom de l'entité**. 🛡️ Mets-les en variables d'environnement sur ton poste, jamais dans un fichier :
+### Quête 11 : démarrer Kafka et Flink
+
+- [ ] **10.1** ➜ Installe **Docker Desktop** (Windows ou Mac) et lance-le.
+- [ ] **10.2** ➜ Dans un terminal, depuis le dossier du dépôt :
+  ```bash
+  cd 06_ETL_Data_Quality/couche_vitesse
+  docker compose up -d --build
+  ```
+  Cette commande démarre Kafka, crée les 3 topics (`badges`, `alertes_rh`, `stats_mode_travail`), démarre Flink et soumet les 2 traitements de `vitesse_rh.sql`. Compte 2 à 5 minutes la première fois (téléchargement des images).
+- [ ] **10.3** ➜ Ouvre http://localhost:8081 (interface web de Flink).
+  - ✅ Un job **`rh-couche-vitesse`** est à l'état **RUNNING**.
+  - ⚠️ Pas de job ? Lance `docker compose logs flink-jobs` : l'erreur est à la fin.
+
+### Quête 12 : envoyer les badges et voir les alertes
+
+- [ ] **10.4** ➜ Installe le client Kafka pour Python : `pip install kafka-python`.
+- [ ] **10.5** ➜ **Terminal 1**, l'écran des alertes (il attend les messages) :
+  ```bash
+  python lire_alertes.py
+  ```
+- [ ] **10.6** ➜ **Terminal 2**, la badgeuse simulée :
+  ```bash
+  python simulateur_badges.py --cible kafka --nombre 800 --pause 0.1
+  ```
+
+✅ **Checkpoint 10** : dans le terminal 1, des lignes 🚨 apparaissent pendant l'envoi (`Journée de plus de 12 h`, `Heure de sortie avant l'heure d'entrée`), puis des lignes 📊 chaque minute (sur site, télétravail, non renseigné).
+
+```
+🚨 2026-11-27 21:19:24  EMP-00072   19.3 h  Journée de plus de 12 h
+📊 2026-11-27 21:18:00 → 21:19:00  Télétravail     72 pointages, 8.29 h en moyenne
+```
+
+⚠️ Une fenêtre d'une minute ne se ferme que lorsqu'un badge plus récent arrive. Les chiffres de la dernière minute apparaissent donc au badge suivant : c'est le fonctionnement normal du temps réel (le « watermark »).
+
+- [ ] **10.7** ➜ Pour la soutenance, prépare la démonstration en 3 temps : lancer le simulateur, montrer une alerte qui tombe, puis expliquer que le batch du lendemain recalcule les chiffres officiels et rejette les 215 dates ambiguës que la vitesse ne voit pas.
+- [ ] **10.8** ➜ Arrêter : `docker compose down`.
+
+💰 Couche vitesse démontrable, avec Kafka et Flink réellement utilisés.
+
+---
+
+## ⭐ Donjon bonus — Le pont vers Fabric (restitution temps réel)
+
+> Fabric ne peut pas lire un Kafka qui tourne sur un poste. `pont_fabric.py` relit les topics Kafka et les renvoie vers un **Eventstream** Fabric.
+>
+> ⚠️ **Non testé contre Fabric** : la lecture Kafka est éprouvée, l'envoi vers l'Eventstream ne l'est pas.
+
+- [ ] **B.1** ➜ 🧭 Workspace → **+ Nouvel élément → Eventhouse** → nom : `eh_rh_temps_reel`.
+- [ ] **B.2** ➜ **+ Nouvel élément → Eventstream** → `es_rh` → source **Point de terminaison personnalisé / Custom endpoint** → **Publier**.
+- [ ] **B.3** ➜ Sur la source : onglet **Event Hub** → copie la **chaîne de connexion** et le **nom de l'entité**. 🛡️ Variables d'environnement uniquement, jamais dans un fichier :
   ```bash
   export EVENTSTREAM_CONNEXION="Endpoint=sb://…"
   export EVENTSTREAM_ENTITE="es_…"
   ```
-- [ ] **B.4** ➜ Dans `es_badges` : **Ajouter une destination → Eventhouse** → base `eh_rh_temps_reel` → nouvelle table `badges` → format JSON → **Publier**.
-- [ ] **B.5** ➜ Sur ton poste :
+- [ ] **B.4** ➜ Dans `es_rh`, ajoute deux destinations :
+  - **Eventhouse** → base `eh_rh_temps_reel` → nouvelle table `flux_rh` (format JSON) : le temps réel ;
+  - **Lakehouse** → `lh_rh_bronze` → nouvelle table `bronze_badges_flux`, avec un filtre `type = badges` : l'archive que le batch relira (c'est le principe Lambda : la vitesse alimente aussi le stock de données).
+- [ ] **B.5** ➜ La couche vitesse tourne (zone 10). Dans un troisième terminal :
   ```bash
   pip install azure-eventhub
-  python 06_ETL_Data_Quality/couche_vitesse/simulateur_badges.py --essai           # 5 événements à l'écran
-  python 06_ETL_Data_Quality/couche_vitesse/simulateur_badges.py --nombre 200 --pause 0.5
+  python pont_fabric.py
   ```
-- [ ] **B.6** ➜ Dans la base KQL : **Nouveau KQL queryset** → colle les requêtes de `couche_vitesse/requetes_badges.kql`. L'alerte « journée > 12 h » sort en direct.
+  puis relance le simulateur.
+- [ ] **B.6** ➜ Dans la base KQL : **Nouveau KQL queryset** → colle les requêtes de `couche_vitesse/requetes_badges.kql`. Avec **Épingler au tableau de bord / Pin to dashboard**, tu obtiens un tableau de bord temps réel.
 
-✅ **Checkpoint bonus** : la requête 1 montre les événements arriver, et la requête 2 liste les journées de plus de 12 h.
+✅ **Checkpoint bonus** : les alertes produites par Flink apparaissent dans Fabric quelques secondes après le badge.
 
 ---
 
@@ -418,15 +488,15 @@ python 06_ETL_Data_Quality/executer_local.py
 
 Quand le client répond à une question, on modifie **une** règle du notebook Silver, on la note dans le journal des décisions, et on relance la chaîne : tout le reste suit.
 
-## Annexe B — Votre schéma Lambda, transposé dans Fabric
+## Annexe B — Votre schéma Lambda, couche par couche
 
-| Schéma | Fabric | Dans ce guide |
-|---|---|---|
-| Kafka | Eventstream | Donjon bonus, B.2 |
-| Flink | Eventhouse (base KQL) | Donjon bonus, B.4 à B.6 |
-| HDFS | OneLake : lakehouses `lh_rh_bronze` / `silver` / `gold` | Zones 2 à 4 |
-| Spark | Notebooks Spark | `nb_01` à `nb_04` |
-| Hive | Point de terminaison SQL du lakehouse | Zone 5, quête 5.2 |
-| Power BI | Power BI (mode Direct Lake) | Zone 6 |
+| Schéma du cours | Notre réalisation | Couche Lambda | Zone du guide |
+|---|---|---|---|
+| Kafka | Apache Kafka 3.9 sous Docker (topics `badges`, `alertes_rh`, `stats_mode_travail`) | Vitesse | 10 |
+| Flink | Apache Flink 1.20, Flink SQL (`vitesse_rh.sql`) | Vitesse | 10 |
+| HDFS | OneLake : lakehouses `lh_rh_bronze` / `silver` / `gold` | Batch | 2 à 4 |
+| Spark | Notebooks PySpark `nb_01` à `nb_04`, planifiés chaque jour | Batch | 2 à 5, 9 |
+| Hive | Point de terminaison SQL des lakehouses | Batch | 5 |
+| Power BI | Power BI Direct Lake (KPI officiels) et tableau de bord temps réel Eventhouse | Restitution | 6, bonus |
 
-Rappel : le sujet n'impose ni Fabric ni Lambda. En semaine 8, il faut comparer au moins deux scénarios et justifier le choix ; ce tableau en est la base.
+Le détail, les justifications et les limites sont dans `05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md`. Le sujet n'impose aucune de ces technologies : en semaine 8, il faut comparer ce scénario à au moins un autre (par exemple batch seul) et justifier le choix.

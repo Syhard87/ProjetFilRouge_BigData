@@ -1,16 +1,19 @@
-"""Couche vitesse (architecture Lambda) : simule un flux de badges vers un Eventstream Fabric.
+"""Couche vitesse (architecture Lambda) : simule le flux des badgeuses.
 
 Les fichiers du client sont des extraits statiques : aucune source n'émet en continu. Ce script rejoue les
 pointages de 03_Time_Tracking.csv comme s'ils arrivaient en direct, un événement JSON par pointage.
+En production, la source serait le système de badgeuse lui-même.
 
 Usage :
-  python simulateur_badges.py --essai              # affiche 5 événements, n'envoie rien
-  python simulateur_badges.py --nombre 200 --pause 0.5
+  python simulateur_badges.py --cible essai                         # affiche 5 événements, n'envoie rien
+  python simulateur_badges.py --cible kafka --nombre 800 --pause 0.2
+  python simulateur_badges.py --cible eventstream --nombre 200      # envoi direct vers Fabric (option)
 
-Pour l'envoi réel (pip install azure-eventhub), récupérer dans l'Eventstream, source « Point de terminaison
-personnalisé » (Custom endpoint), onglet Event Hub : la chaîne de connexion et le nom de l'entité.
-Les passer en variables d'environnement, jamais dans le code ni dans Git :
-  EVENTSTREAM_CONNEXION="Endpoint=sb://…"   EVENTSTREAM_ENTITE="es_…"
+Cibles :
+  kafka        Kafka de docker-compose.yml (pip install kafka-python), adresse modifiable par --kafka
+  eventstream  Eventstream Fabric, source « Point de terminaison personnalisé » (pip install azure-eventhub).
+               Chaîne de connexion et nom d'entité en variables d'environnement, jamais dans le code :
+               EVENTSTREAM_CONNEXION="Endpoint=sb://…"   EVENTSTREAM_ENTITE="es_…"
 """
 import argparse
 import csv
@@ -26,10 +29,11 @@ SOURCE = Path(__file__).resolve().parents[2] / "data" / "raw" / "03_Time_Trackin
 MODES = {"Remote": "Télétravail", "Home": "Télétravail", "Site": "Sur site", "Office": "Sur site"}
 
 
-def evenements():
+def evenements(melanger: bool = True):
     with open(SOURCE, encoding="utf-8-sig", newline="") as f:
         lignes = list(csv.DictReader(f))
-    random.shuffle(lignes)
+    if melanger:
+        random.shuffle(lignes)
     for l in lignes:
         yield {
             "event_id": str(uuid.uuid4()),
@@ -43,32 +47,52 @@ def evenements():
         }
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--essai", action="store_true", help="affiche des événements sans rien envoyer")
-    parser.add_argument("--nombre", type=int, default=100)
-    parser.add_argument("--pause", type=float, default=1.0, help="secondes entre deux événements")
-    args = parser.parse_args()
+def envoyeur_kafka(adresse: str):
+    from kafka import KafkaProducer
 
-    flux = evenements()
-    if args.essai:
-        for _ in range(5):
-            print(json.dumps(next(flux), ensure_ascii=False))
-        return
+    producteur = KafkaProducer(bootstrap_servers=adresse,
+                               value_serializer=lambda v: json.dumps(v, ensure_ascii=False).encode("utf-8"),
+                               key_serializer=lambda k: k.encode("utf-8"))
+    return (lambda evt: producteur.send("badges", key=evt["employee_id"], value=evt)), producteur.flush
 
+
+def envoyeur_eventstream():
     from azure.eventhub import EventData, EventHubProducerClient
 
     producteur = EventHubProducerClient.from_connection_string(
         os.environ["EVENTSTREAM_CONNEXION"], eventhub_name=os.environ["EVENTSTREAM_ENTITE"])
-    with producteur:
-        for i in range(args.nombre):
-            evt = next(flux)
-            lot = producteur.create_batch()
-            lot.add(EventData(json.dumps(evt, ensure_ascii=False)))
-            producteur.send_batch(lot)
+
+    def envoyer(evt):
+        lot = producteur.create_batch()
+        lot.add(EventData(json.dumps(evt, ensure_ascii=False)))
+        producteur.send_batch(lot)
+    return envoyer, producteur.close
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cible", choices=["essai", "kafka", "eventstream"], default="essai")
+    parser.add_argument("--nombre", type=int, default=100, help="nombre d'événements (800 au maximum)")
+    parser.add_argument("--pause", type=float, default=0.5, help="secondes entre deux événements")
+    parser.add_argument("--kafka", default="localhost:9094", help="adresse du broker Kafka")
+    args = parser.parse_args()
+
+    flux = evenements()
+    if args.cible == "essai":
+        for _ in range(5):
+            print(json.dumps(next(flux), ensure_ascii=False))
+        return
+
+    envoyer, terminer = envoyeur_kafka(args.kafka) if args.cible == "kafka" else envoyeur_eventstream()
+    try:
+        for i, evt in zip(range(args.nombre), flux):
+            envoyer(evt)
             alerte = "  ⚠️ journée > 12 h" if evt["heures_declarees"] > 12 else ""
-            print(f"{i + 1:>4} {evt['employee_id']} {evt['heures_declarees']:>5} h {evt['mode_travail']}{alerte}")
+            print(f"{i + 1:>4} {evt['employee_id']} {evt['heures_declarees']:>5} h {evt['mode_travail']}{alerte}",
+                  flush=True)
             time.sleep(args.pause)
+    finally:
+        terminer()
 
 
 if __name__ == "__main__":

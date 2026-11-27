@@ -1,6 +1,6 @@
 # 06_ETL_Data_Quality
 
-Chaîne de données RH **Bronze → Silver → Gold → contrôles**, à exécuter dans Microsoft Fabric ou en local.
+Les deux chaînes de l'architecture Lambda RH : la chaîne **batch** Bronze → Silver → Gold → contrôles (Spark, dans Fabric ou en local) et la chaîne **vitesse** Kafka → Flink (Docker). Architecture : [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](../05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md).
 
 **Commencer par le guide pas à pas : [GUIDE_RestedXP_Pipeline_RH.md](GUIDE_RestedXP_Pipeline_RH.md).**
 
@@ -11,7 +11,7 @@ Chaîne de données RH **Bronze → Silver → Gold → contrôles**, à exécut
 | `notebooks/nb_03_gold` | Schéma en étoile, agrégats masqués, table de qualité |
 | `notebooks/nb_04_controles` | 10 requêtes de contrôle et 12 KPI de référence |
 | `executer_local.py` | Plan B : toute la chaîne en local (PySpark), résultat en Parquet |
-| `couche_vitesse/` | Couche vitesse Lambda : simulateur de badges et requêtes KQL |
+| `couche_vitesse/` | Couche vitesse Lambda : Kafka + Flink sous Docker (`docker-compose.yml`, `vitesse_rh.sql`), simulateur de badges, lecteur d'alertes, pont vers Fabric |
 
 Chaque notebook existe en deux formats : `.py`, la référence lisible dans GitHub et exécutable en local, et `.ipynb`, à importer dans Fabric. Après toute modification d'un `.py`, régénérer les `.ipynb` :
 

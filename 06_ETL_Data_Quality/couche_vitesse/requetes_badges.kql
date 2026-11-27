@@ -1,17 +1,20 @@
-// Couche vitesse — requêtes KQL sur la table « badges » de l'Eventhouse (base KQL)
-// Coller une requête à la fois dans le « KQL queryset », puis cliquer sur Run.
+// Couche de restitution temps réel — requêtes KQL sur la table « flux_rh » de l'Eventhouse.
+// La table reçoit les messages de pont_fabric.py ; la colonne « type » vaut badges, alertes_rh ou stats_mode_travail.
+// Coller une requête à la fois dans un « KQL queryset », puis cliquer sur Run (Exécuter).
 
-// 1. Les 20 derniers événements reçus : vérifie que le flux arrive
-badges
+// 1. Les 20 derniers messages reçus : vérifie que le flux arrive
+flux_rh
 | order by ingestion_time() desc
 | take 20
 
-// 2. Alerte : journées de plus de 12 heures (contrôle exigé par la politique RH)
-badges
-| where heures_declarees > 12
-| project horodatage, employee_id, heures_declarees, mode_travail, source
+// 2. Les alertes RH produites par Flink (journée > 12 h, sortie avant l'entrée)
+flux_rh
+| where type == "alertes_rh"
+| project horodatage, employee_id, heures_declarees, mode_travail, motif
+| order by horodatage desc
 
-// 3. Répartition sur site / télétravail par tranche de 5 minutes
-badges
-| summarize nb_pointages = count() by bin(ingestion_time(), 5m), mode_travail
+// 3. Sur site / télétravail par minute, calculé par Flink
+flux_rh
+| where type == "stats_mode_travail"
+| project fenetre_debut = todatetime(fenetre_debut), mode_travail, nb_pointages = tolong(nb_pointages)
 | render timechart
