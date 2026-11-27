@@ -21,6 +21,10 @@ Projet d'équipe de transformation Data, BI et IA pour GlobalTech Industries (ON
 
 « NomEquipe » est provisoire, en attendant le choix du nom d'équipe.
 
+## Chaîne de données (jalons 5 et 6)
+
+Guide pas à pas pour reconstruire Bronze → Silver → Gold → Power BI dans Microsoft Fabric : [06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md](06_ETL_Data_Quality/GUIDE_RestedXP_Pipeline_RH.md). Les notebooks sont dans `06_ETL_Data_Quality/notebooks/`.
+
 ## Organisation du dépôt
 
 L'arborescence suit celle imposée par le sujet (`01_Cadrage` à `12_Soutenance`), plus trois dossiers :
@@ -35,6 +39,7 @@ L'arborescence suit celle imposée par le sujet (`01_Cadrage` à `12_Soutenance`
 pip install -r requirements.txt
 python 03_Audit_Donnees/audit_sources.py      # classeur d'audit (142 anomalies)
 python outils/generer_tableaux_j01.py         # questions client et Kanban (.xlsx et .md)
+python 06_ETL_Data_Quality/executer_local.py  # chaîne Bronze → Gold en local (pyspark requis)
 ```
 
 Les scripts lisent les fichiers clients en lecture seule ; relancés sur les mêmes fichiers, ils redonnent les mêmes chiffres.

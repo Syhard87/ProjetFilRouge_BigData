@@ -1,0 +1,17 @@
+// Couche vitesse — requêtes KQL sur la table « badges » de l'Eventhouse (base KQL)
+// Coller une requête à la fois dans le « KQL queryset », puis cliquer sur Run.
+
+// 1. Les 20 derniers événements reçus : vérifie que le flux arrive
+badges
+| order by ingestion_time() desc
+| take 20
+
+// 2. Alerte : journées de plus de 12 heures (contrôle exigé par la politique RH)
+badges
+| where heures_declarees > 12
+| project horodatage, employee_id, heures_declarees, mode_travail, source
+
+// 3. Répartition sur site / télétravail par tranche de 5 minutes
+badges
+| summarize nb_pointages = count() by bin(ingestion_time(), 5m), mode_travail
+| render timechart
