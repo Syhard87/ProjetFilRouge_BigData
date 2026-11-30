@@ -21,6 +21,14 @@ Projet d'équipe de transformation Data, BI et IA pour GlobalTech Industries (ON
 
 « NomEquipe » est provisoire, en attendant le choix du nom d'équipe.
 
+## Jalon 3 — Fiabiliser et harmoniser
+
+| Livrable | Fichier |
+|---|---|
+| Catalogue des 12 KPI (définitions, formules, propriétaires, exemples chiffrés) | [02_Besoins_Metier/J03_NomEquipe_RH_CatalogueKPI_V01.md](02_Besoins_Metier/J03_NomEquipe_RH_CatalogueKPI_V01.md) et `.xlsx` |
+| Note de gouvernance des KPI | [02_Besoins_Metier/J03_NomEquipe_RH_NoteGouvernanceKPI_V01.md](02_Besoins_Metier/J03_NomEquipe_RH_NoteGouvernanceKPI_V01.md) |
+| Réponses du client et relances | [02_Besoins_Metier/J02_NomEquipe_RH_ReponsesClient_V01.md](02_Besoins_Metier/J02_NomEquipe_RH_ReponsesClient_V01.md) |
+
 ## Chaîne de données (jalons 5 et 6)
 
 Architecture Lambda à deux chaînes, batch (Spark, Fabric) et vitesse (Kafka, Flink) : [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md).
@@ -42,6 +50,7 @@ pip install -r requirements.txt
 python 03_Audit_Donnees/audit_sources.py      # classeur d'audit (142 anomalies)
 python outils/generer_tableaux_j01.py         # questions client et Kanban (.xlsx et .md)
 python 06_ETL_Data_Quality/executer_local.py  # chaîne Bronze → Gold en local (pyspark requis)
+python outils/generer_catalogue_kpi.py        # catalogue des KPI (après la chaîne)
 ```
 
 Les scripts lisent les fichiers clients en lecture seule ; relancés sur les mêmes fichiers, ils redonnent les mêmes chiffres.
