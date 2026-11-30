@@ -9,8 +9,7 @@ Les deux chaînes de l'architecture Lambda RH : la chaîne **batch** Bronze → 
 | `notebooks/nb_01_bronze` | Ingestion brute des 15 fichiers, manifeste SHA-256, mails décodés |
 | `notebooks/nb_02_silver` | Règles du registre d'anomalies, table des rejets |
 | `notebooks/nb_03_gold` | Schéma en étoile, agrégats masqués, table de qualité |
-| `notebooks/nb_04_controles` | 10 requêtes de contrôle, contrôle d'idempotence et 16 KPI de référence |
-| `notebooks/nb_05_export_powerbi` | Colab ou local : un fichier Parquet par table pour Power BI Desktop, et les livrables en CSV (rejets, journal, contrôles, KPI) |
+| `notebooks/nb_04_controles` | 10 requêtes de contrôle et 12 KPI de référence |
 | `executer_local.py` | Plan B : toute la chaîne en local (PySpark), résultat en Parquet |
 | `couche_vitesse/` | Couche vitesse Lambda : Kafka + Flink sous Docker (`docker-compose.yml`, `vitesse_rh.sql`), simulateur de badges, lecteur d'alertes, pont vers Fabric |
 

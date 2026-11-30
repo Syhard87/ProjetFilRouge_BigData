@@ -29,7 +29,7 @@ Les libellés de l'interface Fabric changent régulièrement. Si un bouton n'est
 | 3. Vallée d'Argent | 18 → 32 | 8 tables Silver, table des rejets, journal d'exécution | 9 (ETL, rejets) |
 | 4. Bastion d'Or | 32 → 42 | Schéma en étoile : 4 dimensions, 5 faits, 2 agrégats masqués | 10 (Data Mart) |
 | 5. Donjon des Contrôles | 42 → 46 | 10 contrôles OK, 12 KPI de référence | 10 (requêtes de contrôle) |
-| 6. Capitale Power BI | 46 → 54 | Modèle sémantique, mesures DAX, rapport de 4 pages (Fabric ; depuis Colab : zone 6 bis) | 12 (tableau de bord) |
+| 6. Capitale Power BI | 46 → 54 | Modèle sémantique, mesures DAX, rapport de 4 pages | 12 (tableau de bord) |
 | 7. Raid Sécurité | 54 → 58 | Droits par couche, sécurité par pays (RLS) | 7 et 14 (sécurité) |
 | 8. Retour en ville | 58 → 60 | Tout est dans GitHub, livrables exportés | 9, 10, 15 |
 | 9. L'horloge du batch | 60 + | La chaîne batch tourne seule chaque matin | Lambda : couche batch |
@@ -68,9 +68,7 @@ Les 4 notebooks tournent tels quels dans Google Colab : ils détectent Colab, in
 - [ ] **0.6** ➜ Dans la cellule 0, vérifie `COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"` et `COLAB_DOSSIER_LAKE = "/content/drive/MyDrive/lake_rh"`. Le lake est créé dans **ton** Drive : chaque membre a le sien, il n'y a donc pas de conflit.
 - [ ] **0.7** ➜ **Exécution → Tout exécuter**, notebook par notebook, dans l'ordre `nb_01` → `nb_04`. Colab demande l'autorisation d'accéder au Drive : accepte.
 
-✅ Les checkpoints des zones 2 à 5 s'appliquent à l'identique ; les tables apparaissent dans `Mon Drive/lake_rh/`. Après `nb_04`, lance `nb_05_export_powerbi`, puis passe à la **zone 6 bis** (Power BI Desktop).
-
-⚠️ Colab gratuit limite le nombre de sessions ouvertes. Après chaque notebook validé : **Exécution → Déconnecter et supprimer l'environnement d'exécution**. Les tables restent dans le Drive.
+✅ Les checkpoints des zones 2 à 5 s'appliquent à l'identique ; les tables apparaissent dans `Mon Drive/lake_rh/`. Ensuite, passe directement à la zone 5.
 
 ---
 
@@ -335,38 +333,6 @@ Masse salariale brute (devise locale) = SUM ( agg_masse_salariale[total_brut] )
 ✅ **Checkpoint 6 (niveau 54)** : 4 pages, au moins 8 KPI, et une page qualité. C'est ce que demande la semaine 12.
 
 💰 Tableau de bord RH (semaine 12). Le dictionnaire des mesures se rédige à partir du bloc DAX ci-dessus.
-
----
-
-## Zone 6 bis — Power BI Desktop, quand la chaîne tourne dans Colab (niveaux 46 → 54)
-
-> Dans Fabric, Power BI lit directement le lakehouse (zone 6). Depuis Colab, on passe par des fichiers : `nb_05_export_powerbi` écrit **un fichier par table**, que Power BI Desktop ouvre directement.
->
-> ⚠️ Power BI Desktop est gratuit, mais **uniquement sous Windows**. Sur Mac : un PC de l'école ou une machine virtuelle Windows.
-
-### Quête 6b.1 : produire les fichiers
-
-- [ ] **6b.1** ➜ Dans Colab, lance `nb_05_export_powerbi` (même démarche que les autres notebooks).
-  - ✅ La sortie liste 14 fichiers `powerbi/….parquet` et 6 fichiers `livrables/….csv`, dont `rejets.csv` (235 lignes) et `kpi_reference.csv` (16 lignes).
-- [ ] **6b.2** ➜ Dans Google Drive : `Mon Drive/lake_rh/export_powerbi` → clic droit → **Télécharger** → décompresse le fichier zip, par exemple dans `C:\RH\export_powerbi`.
-  - 💰 Le dossier `livrables/` contient déjà le fichier des rejets et le journal d'exécution demandés en semaine 9 (CSV lisibles dans Excel).
-
-### Quête 6b.2 : voir les KPI en 15 minutes (version rapide)
-
-- [ ] **6b.3** ➜ Installe **Power BI Desktop** (gratuit, depuis le Microsoft Store) et ouvre-le.
-- [ ] **6b.4** ➜ **Obtenir des données → Plus… → Parquet → Se connecter** → dans le champ « URL », colle le chemin du fichier : `C:\RH\export_powerbi\powerbi\kpi_reference.parquet` → **OK** → **Charger**.
-- [ ] **6b.5** ➜ Dans le volet **Visualisations**, choisis **Table**, puis coche `kpi` et `valeur`.
-
-✅ **Checkpoint 6b** : les 16 KPI s'affichent avec les valeurs de la zone 5 (721, 3,8, 0,62…). Ce sont exactement les chiffres calculés par Spark.
-
-### Quête 6b.3 : le vrai tableau de bord (version complète)
-
-- [ ] **6b.6** ➜ **Avant de charger les tables :** Fichier → Options et paramètres → Options → Chargement des données → **décoche « Détecter automatiquement les nouvelles relations »**. ⚠️ Sinon, Power BI relie de lui-même les colonnes qui portent le même nom (`pays_key`…), et le modèle devient ambigu.
-- [ ] **6b.7** ➜ Répète **Obtenir des données → Parquet** pour chaque fichier de `powerbi/` : les 4 `dim_…`, les 4 `fait_…`, `agg_masse_salariale`, `agg_engagement`, `analyse_turnover` et `qualite_donnees`.
-- [ ] **6b.8** ➜ Vue **Modèle** : crée les relations du tableau de la zone 6, quête 8, en glissant une colonne sur l'autre.
-- [ ] **6b.9** ➜ Crée les mesures DAX de la zone 6, quête 9 (clic droit sur `dim_salarie` → **Nouvelle mesure**), puis construis les 4 pages de la quête 10.
-
-✅ **Checkpoint 6b complet** : chaque mesure donne la même valeur que `kpi_reference` ; un segment « pays » filtre toutes les pages.
 
 ---
 
