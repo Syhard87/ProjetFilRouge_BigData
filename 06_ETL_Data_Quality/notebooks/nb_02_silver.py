@@ -11,39 +11,75 @@
 # `silver_enquete`, `rejets`, `journal_execution`.
 #
 # Pré-requis Fabric : `lh_rh_bronze` et `lh_rh_silver` ajoutés au notebook ; avoir exécuté `nb_01_bronze`.
+#
+# Dans Colab : ajouter un raccourci vers `Pack_RH_Expert` dans « Mon Drive », vérifier `COLAB_DOSSIER_PACK`
+# et `COLAB_DOSSIER_LAKE` dans la cellule 0, puis Exécution → Tout exécuter. Les tables sont écrites en
+# Parquet dans `COLAB_DOSSIER_LAKE` : les notebooks suivants les y relisent.
 
 # %%
-# CELLULE 0 — Configuration (identique dans les 4 notebooks)
+# CELLULE 0 — Configuration (identique dans les 4 notebooks : toute modification se fait dans les 4)
+#
+# Le même notebook tourne dans Microsoft Fabric, dans Google Colab et sur un ordinateur (plan B).
+# IDEMPOTENCE : relancer un notebook écrase ses tables et redonne exactement les mêmes données.
+# Seuls les journaux (journal_execution, kpi_historique) s'allongent : ils gardent la trace de chaque exécution.
 import os
+import sys
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from pyspark.sql import functions as F
+# ---- Colab uniquement : dossiers dans VOTRE Google Drive (raccourci vers Pack_RH_Expert dans « Mon Drive »)
+COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"
+COLAB_DOSSIER_LAKE = "/content/drive/MyDrive/lake_rh"
 
+# ---- Règles métier : réponses du client (V02, 30/11/2026) · « EN ATTENTE » = question de relance ouverte
+DEBUT_PERIODE = "2025-01-01"
+DATE_ARRETE = "2025-12-31"            # EN ATTENTE (relance 2) : date de référence du turnover et de l'effectif
+SEUIL_MASQUAGE = 5                    # hypothèse de l'équipe (Q20) : groupes de moins de 5 personnes masqués
+ABSENCES_COMPTEES = ["Maladie", "Accident"]   # client : le télétravail n'est pas une absence (relance 1 en cours)
+MALADIE_COURTE_JOURS = 3              # client : maladie notifiée au-delà de 3 jours, sinon « absent »
+CALENDRIER_ABSENCES = "ouvres"        # "ouvres" (lundi–vendredi) ou "calendaires" · EN ATTENTE (relance 4)
+CONVERTIR_DEVISES = False             # client : pas de taux de change → montants laissés en devise locale
+
+EN_COLAB = "google.colab" in sys.modules
 try:
     spark  # noqa: F821 — l'objet spark est fourni par Fabric
     EN_FABRIC = True
-except NameError:  # exécution locale (plan B ou test)
+except NameError:
     EN_FABRIC = False
+
+if EN_COLAB:  # installe Spark 3.5 (même version que Fabric) et Java si besoin, puis connecte le Drive
+    import shutil
+    import subprocess
+    if shutil.which("java") is None:
+        subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
+                       shell=True, check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.*", "openpyxl"], check=True)
+    from google.colab import drive
+    drive.mount("/content/drive")
+
+from pyspark.sql import functions as F
+
+if not EN_FABRIC:
     from pyspark.sql import SparkSession
-    spark = (SparkSession.builder.master("local[2]").appName("pipeline_rh")
+    spark = (SparkSession.builder.master("local[*]").appName("pipeline_rh")
              .config("spark.ui.enabled", "false").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
 
-# Mêmes règles de lecture en local et dans Fabric : une date illisible donne NULL au lieu d'une erreur.
+# Mêmes règles de lecture partout : une date illisible donne NULL au lieu d'une erreur.
 spark.conf.set("spark.sql.ansi.enabled", "false")
 spark.conf.set("spark.sql.legacy.timeParserPolicy", "CORRECTED")
 spark.conf.set("spark.sql.session.timeZone", "Europe/Paris")
 
 LH_BRONZE, LH_SILVER, LH_GOLD = "lh_rh_bronze", "lh_rh_silver", "lh_rh_gold"
-DATE_ARRETE = "2025-12-31"          # hypothèse H1 / question M01 : à remplacer par la réponse du client
-SEUIL_MASQUAGE = 5                  # hypothèse H9 / question S02
 RUN_ID = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 if EN_FABRIC:
     DOSSIER_FICHIERS = Path("/lakehouse/default/Files/pack_rh")
+elif EN_COLAB:
+    DOSSIER_FICHIERS, LAKE_LOCAL = Path(COLAB_DOSSIER_PACK), Path(COLAB_DOSSIER_LAKE)
 else:
+    DOSSIER_FICHIERS = None
     RACINE = Path(os.environ.get("RH_RACINE", Path.cwd())).resolve()
     while not (RACINE / "data" / "raw").exists() and RACINE != RACINE.parent:
         RACINE = RACINE.parent
@@ -51,7 +87,7 @@ else:
 
 
 def chemin_fichier(nom: str) -> Path:
-    if EN_FABRIC:
+    if DOSSIER_FICHIERS is not None:
         return DOSSIER_FICHIERS / nom
     for dossier in ("data/raw", "docs/mails", "docs/referentiels"):
         if (RACINE / dossier / nom).exists():
@@ -74,6 +110,12 @@ def lire_table(lakehouse: str, table: str):
     return spark.read.parquet(str(LAKE_LOCAL / lakehouse / table))
 
 
+def table_existe(lakehouse: str, table: str) -> bool:
+    if EN_FABRIC:
+        return spark.catalog.tableExists(f"{lakehouse}.{table}")
+    return (LAKE_LOCAL / lakehouse / table).exists()
+
+
 def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", message=""):
     ligne = [(RUN_ID, etape, table, int(entree), int(sortie), int(rejets), statut, message, datetime.now())]
     schema = ("run_id string, etape string, table_cible string, lignes_entree long, lignes_sortie long, "
@@ -82,7 +124,8 @@ def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", 
     print(f"{etape:<8} {table:<32} entrée={entree:>5}  sortie={sortie:>5}  rejets={rejets:>4}  {statut}")
 
 
-print(f"Environnement : {'Fabric' if EN_FABRIC else 'local'} · run {RUN_ID} · arrêté au {DATE_ARRETE}")
+print(f"Environnement : {'Fabric' if EN_FABRIC else 'Colab' if EN_COLAB else 'local'} · run {RUN_ID} "
+      f"· période {DEBUT_PERIODE} → {DATE_ARRETE}")
 
 # %%
 # CELLULE 1 — Outils communs à la couche Silver
@@ -210,17 +253,20 @@ paie = (b.select(
     F.col("_ligne_source").alias("ligne_source"))
     .join(emp, "employee_id", "left")
     .withColumn("salarie_inconnu", F.col("pays").isNull())
-    # A021–A024 / question D04 : la devise est déduite du pays du salarié ; montants NON convertis
+    # A021–A024 / question D04 : la devise est déduite du pays du salarié. Client : pas de taux de change,
+    # les montants restent en devise locale (CONVERTIR_DEVISES = False) ; le net n'existe pas dans le fichier
     .withColumn("devise", F.coalesce(correspondance("pays", DEVISE_PAYS, sinon=""), F.col("devise_source")))
     .withColumn("devise", F.when(F.col("devise") == "", F.col("devise_source")).otherwise(F.col("devise")))
     .withColumn("devise_corrigee", F.col("devise_source").isNull() | (F.col("devise") != F.col("devise_source")))
-    .withColumn("paie_apres_sortie", F.col("date_sortie") < F.col("periode"))
+    # Client : un départ est signalé par les documents de paie ; une paie versée après la date de sortie
+    # est une paie de régularisation (conservée et comptée à part, pas une erreur)
+    .withColumn("paie_regularisation", F.col("date_sortie") < F.col("periode"))
     .drop("date_sortie"))
 n = ecrire_table(paie, LH_SILVER, "silver_paie")
 journaliser(LH_SILVER, "silver", "silver_paie", n_entree, n)
 
 # %%
-# CELLULE 4 — silver_absences
+# CELLULE 4 — silver_absences (réponses du client V02 : voir 02_Besoins_Metier/J02_NomEquipe_RH_ReponsesClient_V01.md)
 b = lire_table(LH_BRONZE, "bronze_absences")
 n_entree = b.count()
 b = (b.withColumn("date_debut", F.to_date("Start_Date", "dd/MM/yyyy"))
@@ -232,6 +278,8 @@ b = b.filter(~(F.col("date_fin") < F.col("date_debut")))
 type_absence = correspondance("Absence_Type", {"Sick": "Maladie", "Maladie": "Maladie",
                                                "Annual Leave": "Congé payé", "Congé": "Congé payé",
                                                "Accident": "Accident", "Remote Work": "Télétravail"})
+jours_calendaires = F.datediff("date_fin", "date_debut") + 1
+jours_ouvres = F.size(F.filter(F.sequence("date_debut", "date_fin"), lambda d: F.dayofweek(d).between(2, 6)))
 emp = lire_table(LH_SILVER, "silver_employes").select(F.col("employee_id"), F.col("date_sortie"),
                                                        F.lit(True).alias("_connu"))
 fenetre = Window.partitionBy("employee_id").orderBy("date_debut", "absence_id").rowsBetween(
@@ -239,12 +287,27 @@ fenetre = Window.partitionBy("employee_id").orderBy("date_debut", "absence_id").
 absences = (b.select(
     F.col("Absence_ID").alias("absence_id"), F.col("Employee_ID").alias("employee_id"),
     "date_debut", "date_fin", F.col("Absence_Type").alias("type_source"), type_absence.alias("type_absence"),
-    (type_absence != "Télétravail").alias("est_absence"),                    # A052 / hypothèse H7
-    F.col("Duration").cast("int").alias("duree_jours"),                       # A048–A050 / question D08
-    F.col("Unit").alias("unite_source"),
+    F.col("Duration").cast("int").alias("duree_source"), F.col("Unit").alias("unite_source"),
+    # Client : « forfait jours ou heures » → l'unité saisie indique le régime (relance 4 pour le confirmer)
+    F.when(F.col("Unit") == "Hours", "Horaire").otherwise("Forfait jours").alias("regime_deduit"),
+    jours_calendaires.alias("duree_jours_calendaires"), jours_ouvres.alias("duree_jours_ouvres"),
     correspondance("Approval_Status", {"Approved": "Approuvée", "Validé": "Approuvée", "Pending": "En attente",
                                        "Rejected": "Refusée"}).alias("statut_validation"),
     F.col("Approved_By").alias("approbateur"), F.col("_ligne_source").alias("ligne_source"))
+    # A048–A050 : les durées saisies (même en « Hours ») égalent le nombre de jours entre les dates ;
+    # la durée retenue est donc recalculée depuis les dates, selon le calendrier choisi.
+    .withColumn("duree_jours", F.col("duree_jours_ouvres") if CALENDRIER_ABSENCES == "ouvres"
+                else F.col("duree_jours_calendaires"))
+    # Client : le télétravail n'est pas une absence ; seuls ABSENCES_COMPTEES entrent dans l'absentéisme
+    .withColumn("est_absence", F.col("type_absence") != "Télétravail")
+    .withColumn("compte_absenteisme", F.col("type_absence").isin(ABSENCES_COMPTEES))
+    # Client : maladie notifiée au-delà de 3 jours ; en deçà, la personne est comptée « absente »
+    .withColumn("est_maladie_courte", (F.col("type_absence") == "Maladie")
+                & (F.col("duree_jours_calendaires") < MALADIE_COURTE_JOURS))
+    .withColumn("motif_absenteisme",
+                F.when(F.col("est_maladie_courte"), f"Absence courte (< {MALADIE_COURTE_JOURS} j, sans notification)")
+                 .when(F.col("type_absence") == "Maladie", f"Maladie notifiée (≥ {MALADIE_COURTE_JOURS} j)")
+                 .otherwise(F.col("type_absence")))
     .withColumn("est_validee", F.col("statut_validation") == "Approuvée")
     .withColumn("chevauchement", F.max("date_fin").over(fenetre) >= F.col("date_debut"))
     .join(emp, "employee_id", "left")
@@ -253,7 +316,8 @@ absences = (b.select(
     .drop("_connu", "date_sortie")
     .withColumn("chevauchement", F.coalesce("chevauchement", F.lit(False))))
 n = ecrire_table(absences, LH_SILVER, "silver_absences")
-journaliser(LH_SILVER, "silver", "silver_absences", n_entree, n, n_rejets)
+journaliser(LH_SILVER, "silver", "silver_absences", n_entree, n, n_rejets,
+            message=f"calendrier {CALENDRIER_ABSENCES}, absences comptées : {', '.join(ABSENCES_COMPTEES)}")
 
 # %%
 # CELLULE 5 — silver_formations

@@ -59,6 +59,17 @@ Chaque joueur note ses quêtes dans le journal de contribution : `01_Cadrage/J01
 
 ✅ **Checkpoint 0** : un dossier sur ton ordinateur avec **15 fichiers** de données client et **4 fichiers `.ipynb`**.
 
+### Variante Colab : sans Fabric, avec un compte Gmail
+
+Les 4 notebooks tournent tels quels dans Google Colab : ils détectent Colab, installent Spark 3.5 (la version de Fabric) et lisent les fichiers dans ton Drive.
+
+- [ ] **0.4** ➜ Dans Google Drive, sur le dossier `Pack_RH_Expert` : clic droit → **Organiser → Ajouter un raccourci → Mon Drive**.
+- [ ] **0.5** ➜ Sur https://colab.research.google.com : **Fichier → Importer un notebook** → `nb_01_bronze.ipynb` (puis les 3 autres).
+- [ ] **0.6** ➜ Dans la cellule 0, vérifie `COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"` et `COLAB_DOSSIER_LAKE = "/content/drive/MyDrive/lake_rh"`. Le lake est créé dans **ton** Drive : chaque membre a le sien, il n'y a donc pas de conflit.
+- [ ] **0.7** ➜ **Exécution → Tout exécuter**, notebook par notebook, dans l'ordre `nb_01` → `nb_04`. Colab demande l'autorisation d'accéder au Drive : accepte.
+
+✅ Les checkpoints des zones 2 à 5 s'appliquent à l'identique ; les tables apparaissent dans `Mon Drive/lake_rh/`. Ensuite, passe directement à la zone 5.
+
 ---
 
 ## Zone 1 — Village de départ : démarrer le service (niveaux 1 → 8)
@@ -185,7 +196,8 @@ Chaque joueur note ses quêtes dans le journal de contribution : `01_Cadrage/J01
 | Fait 🛡️ | `fait_paie` | 800 | 1 salarié × 1 mois, **accès restreint** |
 | Agrégat | `agg_masse_salariale` | 53 | pays × département × devise ; 5 groupes masqués |
 | Agrégat | `agg_engagement` | 56 | pays × site × département ; 4 groupes masqués |
-| Qualité | `qualite_donnees` | 20 | 1 contrôle |
+| Analyse | `analyse_turnover` | 19 | 1 périmètre × 1 source (groupe, et chaque département selon le référentiel et selon l'organigramme) |
+| Qualité | `qualite_donnees` | 21 | 1 contrôle |
 
 💰 Schéma en étoile, Data Mart RH, granularité documentée (semaine 10).
 
@@ -195,15 +207,18 @@ Chaque joueur note ses quêtes dans le journal de contribution : `01_Cadrage/J01
 
 - [ ] **5.1** ➜ Ouvre `nb_04_controles` → ajoute les 3 lakehouses → **Exécuter tout**.
 
-✅ **Checkpoint 5 (niveau 46)** : **10 lignes ✅**, aucune ❌. Les KPI de référence doivent être :
+✅ **Checkpoint 5 (niveau 46)** : **11 lignes ✅**, aucune ❌ : les 10 contrôles et celui d'idempotence. Au premier run, l'idempotence affiche « premier run avec ces fichiers » ; relance le notebook, elle doit afficher « KPI identiques au run précédent ». Les KPI de référence doivent être :
 
 | KPI (table `kpi_reference`) | Valeur attendue |
 |---|---|
 | Effectif présent à l'arrêté | 721 |
-| Sorties 2025 | 7 |
-| Taux de turnover 2025 (%) | 1,0 |
-| Jours d'absence validés hors télétravail | 2 508 |
-| Taux d'absentéisme calendaire 2025 (%) | 0,95 |
+| Entrées / sorties sur la période | 46 / 7 |
+| Taux de turnover (%), formule générale | 3,8 |
+| Taux de départ (%) | 1,0 |
+| Jours d'absence comptés (validés, hors télétravail et congés) | 1 146 |
+| Taux d'absentéisme (%), en jours ouvrés | 0,62 |
+| Absences courtes sans notification (< 3 j) | 45 |
+| Paies de régularisation après la sortie | 56 |
 | Formations obligatoires non conformes | 136 |
 | Taux de conformité des formations obligatoires (%) | 31,0 |
 | Postes ouverts | 306 |
@@ -212,7 +227,9 @@ Chaque joueur note ses quêtes dans le journal de contribution : `01_Cadrage/J01
 | Journées de plus de 12 h | 8 |
 | eNPS groupe (groupes publiés) | −47,4 |
 
-⚠️ Turnover à 1 % et absentéisme sous 1 % : ce n'est **pas** un bug. Le référentiel ne date que 7 sorties en 2025, et les fichiers sont des extraits (anomalies A126 et A142). C'est un message à porter au client, pas un chiffre à « corriger ».
+Les règles appliquées viennent des réponses du client : `02_Besoins_Metier/J02_NomEquipe_RH_ReponsesClient_V01.md`.
+
+⚠️ Turnover à 3,8 % et absentéisme sous 1 % : ce n'est **pas** un bug. Le référentiel ne date que 7 sorties en 2025, et les fichiers sont des extraits (anomalies A126 et A142). C'est un message à porter au client, pas un chiffre à « corriger ».
 
 - [ ] **5.2** ➜ Bascule `lh_rh_gold` en **Point de terminaison SQL / SQL analytics endpoint** (menu en haut à droite) → **Nouvelle requête SQL** → `SELECT * FROM controles;` : la même table, en SQL.
 
@@ -253,24 +270,21 @@ Chaque joueur note ses quêtes dans le journal de contribution : `01_Cadrage/J01
 ```dax
 Effectif présent = CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_present_arrete] = TRUE () )
 
-Sorties 2025 = CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_sorti_periode] = TRUE () )
+Effectif début = CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_present_debut] = TRUE () )
 
-Effectif début 2025 =
-COUNTROWS (
-    FILTER (
-        dim_salarie,
-        dim_salarie[sk_salarie] > 0
-            && NOT ISBLANK ( dim_salarie[date_embauche] )
-            && dim_salarie[date_embauche] <= DATE ( 2025, 1, 1 )
-            && ( ISBLANK ( dim_salarie[date_sortie] ) || dim_salarie[date_sortie] >= DATE ( 2025, 1, 1 ) )
-    )
-)
+Entrées = CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_entre_periode] = TRUE () )
 
-Taux de turnover = DIVIDE ( [Sorties 2025], ( [Effectif début 2025] + [Effectif présent] ) / 2 )
+Sorties = CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_sorti_periode] = TRUE () )
 
-Jours d'absence = CALCULATE ( SUM ( fait_absences[duree_jours] ), fait_absences[est_absence] = TRUE (), fait_absences[est_validee] = TRUE () )
+Taux de turnover = DIVIDE ( ( [Entrées] + [Sorties] ) / 2, [Effectif début] )
 
-Taux d'absentéisme = DIVIDE ( [Jours d'absence], [Effectif présent] * 365 )
+Taux de départ = DIVIDE ( [Sorties], ( [Effectif début] + [Effectif présent] ) / 2 )
+
+Jours d'absence = CALCULATE ( SUM ( fait_absences[duree_jours] ), fait_absences[compte_absenteisme] = TRUE (), fait_absences[est_validee] = TRUE () )
+
+Jours ouvrés de la période = CALCULATE ( COUNTROWS ( dim_date ), dim_date[annee] = 2025, dim_date[est_weekend] = FALSE () )
+
+Taux d'absentéisme = DIVIDE ( [Jours d'absence], ( [Effectif début] + [Effectif présent] ) / 2 * [Jours ouvrés de la période] )
 
 Formations non conformes = CALCULATE ( COUNTROWS ( fait_formations ), fait_formations[est_non_conforme] = TRUE () )
 
@@ -469,13 +483,14 @@ python 06_ETL_Data_Quality/executer_local.py
 | A016 | employés | Clé anonyme isolée dans `silver_correspondance_anonyme` | S03 |
 | A018 | paie | EXT-n rapproché de EMP-(n+1) ; identifiant d'origine conservé | D02 |
 | A020 | paie | Brut négatif → valeur absolue, signalé | D06 |
-| A021–A024 | paie | Devise déduite du pays du salarié ; **aucune conversion** | D04 |
+| A021–A024 | paie | Devise déduite du pays du salarié ; **aucune conversion** (`CONVERTIR_DEVISES = False`) | Réponse client 3, relance 3 |
 | A026 | paie | PAYE / Paid → Payé ; Calculated → Calculé ; Adjusted → Ajusté | — |
-| A027 | paie | Paie après la sortie signalée, non supprimée | P01 |
+| A027 | paie | Paie après la sortie = paie de régularisation (`paie_regularisation`), conservée | Réponse client 1 |
 | A047 | absences | Fin antérieure au début → rejetée (10) | — |
-| A048–A050 | absences | Toutes les durées lues en jours calendaires | D08 |
+| A048–A050 | absences | Durée recalculée depuis les dates, en jours ouvrés (`CALENDRIER_ABSENCES`) ; régime déduit de l'unité : Hours → horaire, Days/jours → forfait jours | Réponse client 2, relance 4 |
 | A051 | absences | Sick / Maladie → Maladie ; Annual Leave / Congé → Congé payé | — |
-| A052 | absences | Télétravail conservé, mais `est_absence = faux` | H7 / P03 |
+| A052 | absences | Télétravail conservé, mais hors absentéisme ; seules Maladie et Accident comptent (`ABSENCES_COMPTEES`) | Réponse client 2, relance 1 |
+| — | absences | Maladie de moins de 3 jours isolée (`est_maladie_courte`) : comptée comme « absent », sans notification | Réponse client 2, relance 1 |
 | A054, A055 | absences | Validé / Approved → Approuvée ; seules les approuvées comptent dans les KPI | P03 |
 | A058 | absences | Chevauchements signalés | — |
 | A064, A065 | formations | Obligatoire = Safety L1 ou Forklift | M06 |

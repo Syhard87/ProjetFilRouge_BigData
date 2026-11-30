@@ -3,43 +3,80 @@
 #
 # - **Contrôles** (semaine 10) : conservation des lignes Bronze → Silver → Gold, unicité, intégrité
 #   référentielle, masquage. Résultat dans `lh_rh_gold.controles` : chaque ligne doit être OK.
+# - **Idempotence** : mêmes fichiers d'entrée ⇒ mêmes KPI que le run précédent (`kpi_historique`).
 # - **KPI de référence** : calculés en SQL et stockés dans `lh_rh_gold.kpi_reference`. Power BI doit
 #   retrouver exactement les mêmes valeurs (semaine 14 : « un même indicateur donne le même chiffre »).
 #
 # Pré-requis Fabric : les 3 lakehouses ajoutés au notebook ; avoir exécuté `nb_03_gold`.
+#
+# Dans Colab : ajouter un raccourci vers `Pack_RH_Expert` dans « Mon Drive », vérifier `COLAB_DOSSIER_PACK`
+# et `COLAB_DOSSIER_LAKE` dans la cellule 0, puis Exécution → Tout exécuter. Les tables sont écrites en
+# Parquet dans `COLAB_DOSSIER_LAKE` : les notebooks suivants les y relisent.
 
 # %%
-# CELLULE 0 — Configuration (identique dans les 4 notebooks)
+# CELLULE 0 — Configuration (identique dans les 4 notebooks : toute modification se fait dans les 4)
+#
+# Le même notebook tourne dans Microsoft Fabric, dans Google Colab et sur un ordinateur (plan B).
+# IDEMPOTENCE : relancer un notebook écrase ses tables et redonne exactement les mêmes données.
+# Seuls les journaux (journal_execution, kpi_historique) s'allongent : ils gardent la trace de chaque exécution.
 import os
+import sys
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from pyspark.sql import functions as F
+# ---- Colab uniquement : dossiers dans VOTRE Google Drive (raccourci vers Pack_RH_Expert dans « Mon Drive »)
+COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"
+COLAB_DOSSIER_LAKE = "/content/drive/MyDrive/lake_rh"
 
+# ---- Règles métier : réponses du client (V02, 30/11/2026) · « EN ATTENTE » = question de relance ouverte
+DEBUT_PERIODE = "2025-01-01"
+DATE_ARRETE = "2025-12-31"            # EN ATTENTE (relance 2) : date de référence du turnover et de l'effectif
+SEUIL_MASQUAGE = 5                    # hypothèse de l'équipe (Q20) : groupes de moins de 5 personnes masqués
+ABSENCES_COMPTEES = ["Maladie", "Accident"]   # client : le télétravail n'est pas une absence (relance 1 en cours)
+MALADIE_COURTE_JOURS = 3              # client : maladie notifiée au-delà de 3 jours, sinon « absent »
+CALENDRIER_ABSENCES = "ouvres"        # "ouvres" (lundi–vendredi) ou "calendaires" · EN ATTENTE (relance 4)
+CONVERTIR_DEVISES = False             # client : pas de taux de change → montants laissés en devise locale
+
+EN_COLAB = "google.colab" in sys.modules
 try:
     spark  # noqa: F821 — l'objet spark est fourni par Fabric
     EN_FABRIC = True
-except NameError:  # exécution locale (plan B ou test)
+except NameError:
     EN_FABRIC = False
+
+if EN_COLAB:  # installe Spark 3.5 (même version que Fabric) et Java si besoin, puis connecte le Drive
+    import shutil
+    import subprocess
+    if shutil.which("java") is None:
+        subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
+                       shell=True, check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.*", "openpyxl"], check=True)
+    from google.colab import drive
+    drive.mount("/content/drive")
+
+from pyspark.sql import functions as F
+
+if not EN_FABRIC:
     from pyspark.sql import SparkSession
-    spark = (SparkSession.builder.master("local[2]").appName("pipeline_rh")
+    spark = (SparkSession.builder.master("local[*]").appName("pipeline_rh")
              .config("spark.ui.enabled", "false").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
 
-# Mêmes règles de lecture en local et dans Fabric : une date illisible donne NULL au lieu d'une erreur.
+# Mêmes règles de lecture partout : une date illisible donne NULL au lieu d'une erreur.
 spark.conf.set("spark.sql.ansi.enabled", "false")
 spark.conf.set("spark.sql.legacy.timeParserPolicy", "CORRECTED")
 spark.conf.set("spark.sql.session.timeZone", "Europe/Paris")
 
 LH_BRONZE, LH_SILVER, LH_GOLD = "lh_rh_bronze", "lh_rh_silver", "lh_rh_gold"
-DATE_ARRETE = "2025-12-31"          # hypothèse H1 / question M01 : à remplacer par la réponse du client
-SEUIL_MASQUAGE = 5                  # hypothèse H9 / question S02
 RUN_ID = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 if EN_FABRIC:
     DOSSIER_FICHIERS = Path("/lakehouse/default/Files/pack_rh")
+elif EN_COLAB:
+    DOSSIER_FICHIERS, LAKE_LOCAL = Path(COLAB_DOSSIER_PACK), Path(COLAB_DOSSIER_LAKE)
 else:
+    DOSSIER_FICHIERS = None
     RACINE = Path(os.environ.get("RH_RACINE", Path.cwd())).resolve()
     while not (RACINE / "data" / "raw").exists() and RACINE != RACINE.parent:
         RACINE = RACINE.parent
@@ -47,7 +84,7 @@ else:
 
 
 def chemin_fichier(nom: str) -> Path:
-    if EN_FABRIC:
+    if DOSSIER_FICHIERS is not None:
         return DOSSIER_FICHIERS / nom
     for dossier in ("data/raw", "docs/mails", "docs/referentiels"):
         if (RACINE / dossier / nom).exists():
@@ -70,6 +107,12 @@ def lire_table(lakehouse: str, table: str):
     return spark.read.parquet(str(LAKE_LOCAL / lakehouse / table))
 
 
+def table_existe(lakehouse: str, table: str) -> bool:
+    if EN_FABRIC:
+        return spark.catalog.tableExists(f"{lakehouse}.{table}")
+    return (LAKE_LOCAL / lakehouse / table).exists()
+
+
 def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", message=""):
     ligne = [(RUN_ID, etape, table, int(entree), int(sortie), int(rejets), statut, message, datetime.now())]
     schema = ("run_id string, etape string, table_cible string, lignes_entree long, lignes_sortie long, "
@@ -78,7 +121,8 @@ def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", 
     print(f"{etape:<8} {table:<32} entrée={entree:>5}  sortie={sortie:>5}  rejets={rejets:>4}  {statut}")
 
 
-print(f"Environnement : {'Fabric' if EN_FABRIC else 'local'} · run {RUN_ID} · arrêté au {DATE_ARRETE}")
+print(f"Environnement : {'Fabric' if EN_FABRIC else 'Colab' if EN_COLAB else 'local'} · run {RUN_ID} "
+      f"· période {DEBUT_PERIODE} → {DATE_ARRETE}")
 
 # %%
 # CELLULE 1 — Exposer toutes les tables en vues SQL (même syntaxe qu'un entrepôt Hive)
@@ -88,7 +132,8 @@ TABLES = {
     LH_SILVER: ["silver_employes", "silver_paie", "silver_absences", "silver_formations", "silver_recrutement",
                 "silver_pointages", "silver_enquete", "rejets"],
     LH_GOLD: ["dim_date", "dim_pays", "dim_departement", "dim_salarie", "fait_absences", "fait_formations",
-              "fait_recrutement", "fait_pointages", "fait_paie", "agg_masse_salariale", "agg_engagement"],
+              "fait_recrutement", "fait_pointages", "fait_paie", "agg_masse_salariale", "agg_engagement",
+              "analyse_turnover"],
 }
 for lakehouse, tables in TABLES.items():
     for t in tables:
@@ -143,19 +188,27 @@ journaliser(LH_GOLD, "controle", "controles", len(resultats), n,
 KPI = {
     "Effectif présent à l'arrêté": """
         SELECT COUNT(*) FROM dim_salarie WHERE est_present_arrete""",
-    "Sorties 2025": """
+    "Entrées sur la période": """
+        SELECT COUNT(*) FROM dim_salarie WHERE est_entre_periode""",
+    "Sorties sur la période": """
         SELECT COUNT(*) FROM dim_salarie WHERE est_sorti_periode""",
-    "Taux de turnover 2025 (%) — sorties / effectif moyen": f"""
-        WITH debut AS (SELECT COUNT(*) n FROM dim_salarie WHERE date_embauche <= DATE'2025-01-01'
-                         AND (date_sortie IS NULL OR date_sortie >= DATE'2025-01-01') AND sk_salarie > 0),
-             fin AS (SELECT COUNT(*) n FROM dim_salarie WHERE est_present_arrete)
-        SELECT ROUND(100 * (SELECT COUNT(*) FROM dim_salarie WHERE est_sorti_periode)
-                     / (((SELECT n FROM debut) + (SELECT n FROM fin)) / 2), 1)""",
-    "Jours d'absence validés hors télétravail": """
-        SELECT SUM(duree_jours) FROM fait_absences WHERE est_absence AND est_validee""",
-    "Taux d'absentéisme calendaire 2025 (%)": """
-        SELECT ROUND(100 * SUM(duree_jours) / ((SELECT COUNT(*) FROM dim_salarie WHERE est_present_arrete) * 365), 2)
-        FROM fait_absences WHERE est_absence AND est_validee""",
+    "Taux de turnover (%) — formule générale ((entrées + sorties) / 2 / effectif début)": """
+        SELECT taux_turnover_general FROM analyse_turnover WHERE perimetre = 'Groupe'""",
+    "Taux de départ (%) — sorties / effectif moyen": """
+        SELECT taux_depart FROM analyse_turnover WHERE perimetre = 'Groupe'""",
+    "Jours d'absence comptés (validés, hors télétravail et congés)": """
+        SELECT SUM(duree_jours) FROM fait_absences WHERE compte_absenteisme AND est_validee""",
+    "Taux d'absentéisme (%) — jours d'absence / (effectif moyen × jours ouvrés de la période)": f"""
+        WITH ouvres AS (SELECT COUNT(*) n FROM dim_date
+                        WHERE date BETWEEN DATE'{DEBUT_PERIODE}' AND DATE'{DATE_ARRETE}' AND NOT est_weekend),
+             effectif AS (SELECT (SUM(CAST(est_present_debut AS INT)) + SUM(CAST(est_present_arrete AS INT))) / 2 n
+                          FROM dim_salarie)
+        SELECT ROUND(100 * SUM(duree_jours) / ((SELECT n FROM effectif) * (SELECT n FROM ouvres)), 2)
+        FROM fait_absences WHERE compte_absenteisme AND est_validee""",
+    "Absences courtes sans notification (< 3 j)": """
+        SELECT COUNT(*) FROM fait_absences WHERE est_maladie_courte""",
+    "Paies de régularisation après la sortie": """
+        SELECT COUNT(*) FROM fait_paie WHERE paie_regularisation""",
     "Formations obligatoires non conformes (salariés présents)": """
         SELECT COUNT(*) FROM fait_formations WHERE est_non_conforme""",
     "Taux de conformité des formations obligatoires (%)": """
@@ -184,7 +237,33 @@ n = ecrire_table(spark.createDataFrame(kpi, "run_id string, date_arrete string, 
 journaliser(LH_GOLD, "controle", "kpi_reference", len(kpi), n)
 
 # %%
-# CELLULE 4 — Journal d'exécution complet de la chaîne (livrable de la semaine 9)
+# CELLULE 4 — Idempotence : mêmes fichiers d'entrée ⇒ mêmes KPI que lors du run précédent
+import hashlib
+
+empreintes = sorted(r[0] for r in lire_table(LH_BRONZE, "bronze_manifeste").select("sha256").collect())
+SIGNATURE = hashlib.sha256("".join(empreintes).encode()).hexdigest()[:16]
+precedent = None
+if table_existe(LH_GOLD, "kpi_historique"):
+    historique = lire_table(LH_GOLD, "kpi_historique").filter(F.col("signature_entrees") == SIGNATURE)
+    dernier = historique.agg(F.max("run_id")).first()[0]
+    if dernier is not None:
+        precedent = {r["kpi"]: r["valeur"] for r in historique.filter(F.col("run_id") == dernier).collect()}
+if precedent is None:
+    statut, detail = "OK", "premier run avec ces fichiers : référence enregistrée"
+else:
+    ecarts = [k for _, _, k, v in kpi if precedent.get(k) != v]
+    statut = "OK" if not ecarts else "KO"
+    detail = "KPI identiques au run précédent" if not ecarts else "écarts : " + ", ".join(ecarts)
+print(f"{'✅' if statut == 'OK' else '❌'} Idempotence — {detail}")
+ecrire_table(spark.createDataFrame([(RUN_ID, "Idempotence : mêmes fichiers, mêmes KPI", "identiques", detail, statut)],
+                                   "run_id string, controle string, attendu string, obtenu string, statut string"),
+             LH_GOLD, "controles", mode="append")
+ecrire_table(spark.createDataFrame([(RUN_ID, SIGNATURE, k, v, datetime.now()) for _, _, k, v in kpi],
+                                   "run_id string, signature_entrees string, kpi string, valeur double, "
+                                   "horodatage timestamp"), LH_GOLD, "kpi_historique", mode="append")
+
+# %%
+# CELLULE 5 — Journal d'exécution complet de la chaîne (livrable de la semaine 9)
 journal = (lire_table(LH_BRONZE, "journal_execution").unionByName(lire_table(LH_SILVER, "journal_execution"))
            .unionByName(lire_table(LH_GOLD, "journal_execution")))
 journal.orderBy(F.col("horodatage").desc()).show(40, truncate=False)

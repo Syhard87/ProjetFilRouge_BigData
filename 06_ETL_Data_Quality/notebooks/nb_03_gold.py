@@ -7,43 +7,80 @@
 # - Faits (grain) : `fait_absences` (1 absence), `fait_formations` (1 formation suivie),
 #   `fait_recrutement` (1 poste), `fait_pointages` (1 pointage), `fait_paie` (1 salarié × 1 mois, **accès restreint**).
 # - Agrégats diffusables, petits groupes masqués : `agg_masse_salariale`, `agg_engagement`.
+# - `analyse_turnover` : turnover par la formule générale, et les calculs qui expliquent 35 / 22 / 18 %.
 # - `qualite_donnees` : alimente la page « qualité » du rapport.
 #
 # Pré-requis Fabric : `lh_rh_bronze`, `lh_rh_silver` et `lh_rh_gold` ajoutés au notebook ; avoir exécuté
 # `nb_02_silver`.
+#
+# Dans Colab : ajouter un raccourci vers `Pack_RH_Expert` dans « Mon Drive », vérifier `COLAB_DOSSIER_PACK`
+# et `COLAB_DOSSIER_LAKE` dans la cellule 0, puis Exécution → Tout exécuter. Les tables sont écrites en
+# Parquet dans `COLAB_DOSSIER_LAKE` : les notebooks suivants les y relisent.
 
 # %%
-# CELLULE 0 — Configuration (identique dans les 4 notebooks)
+# CELLULE 0 — Configuration (identique dans les 4 notebooks : toute modification se fait dans les 4)
+#
+# Le même notebook tourne dans Microsoft Fabric, dans Google Colab et sur un ordinateur (plan B).
+# IDEMPOTENCE : relancer un notebook écrase ses tables et redonne exactement les mêmes données.
+# Seuls les journaux (journal_execution, kpi_historique) s'allongent : ils gardent la trace de chaque exécution.
 import os
+import sys
 import uuid
 from datetime import datetime
 from pathlib import Path
 
-from pyspark.sql import functions as F
+# ---- Colab uniquement : dossiers dans VOTRE Google Drive (raccourci vers Pack_RH_Expert dans « Mon Drive »)
+COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"
+COLAB_DOSSIER_LAKE = "/content/drive/MyDrive/lake_rh"
 
+# ---- Règles métier : réponses du client (V02, 30/11/2026) · « EN ATTENTE » = question de relance ouverte
+DEBUT_PERIODE = "2025-01-01"
+DATE_ARRETE = "2025-12-31"            # EN ATTENTE (relance 2) : date de référence du turnover et de l'effectif
+SEUIL_MASQUAGE = 5                    # hypothèse de l'équipe (Q20) : groupes de moins de 5 personnes masqués
+ABSENCES_COMPTEES = ["Maladie", "Accident"]   # client : le télétravail n'est pas une absence (relance 1 en cours)
+MALADIE_COURTE_JOURS = 3              # client : maladie notifiée au-delà de 3 jours, sinon « absent »
+CALENDRIER_ABSENCES = "ouvres"        # "ouvres" (lundi–vendredi) ou "calendaires" · EN ATTENTE (relance 4)
+CONVERTIR_DEVISES = False             # client : pas de taux de change → montants laissés en devise locale
+
+EN_COLAB = "google.colab" in sys.modules
 try:
     spark  # noqa: F821 — l'objet spark est fourni par Fabric
     EN_FABRIC = True
-except NameError:  # exécution locale (plan B ou test)
+except NameError:
     EN_FABRIC = False
+
+if EN_COLAB:  # installe Spark 3.5 (même version que Fabric) et Java si besoin, puis connecte le Drive
+    import shutil
+    import subprocess
+    if shutil.which("java") is None:
+        subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
+                       shell=True, check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.*", "openpyxl"], check=True)
+    from google.colab import drive
+    drive.mount("/content/drive")
+
+from pyspark.sql import functions as F
+
+if not EN_FABRIC:
     from pyspark.sql import SparkSession
-    spark = (SparkSession.builder.master("local[2]").appName("pipeline_rh")
+    spark = (SparkSession.builder.master("local[*]").appName("pipeline_rh")
              .config("spark.ui.enabled", "false").getOrCreate())
     spark.sparkContext.setLogLevel("ERROR")
 
-# Mêmes règles de lecture en local et dans Fabric : une date illisible donne NULL au lieu d'une erreur.
+# Mêmes règles de lecture partout : une date illisible donne NULL au lieu d'une erreur.
 spark.conf.set("spark.sql.ansi.enabled", "false")
 spark.conf.set("spark.sql.legacy.timeParserPolicy", "CORRECTED")
 spark.conf.set("spark.sql.session.timeZone", "Europe/Paris")
 
 LH_BRONZE, LH_SILVER, LH_GOLD = "lh_rh_bronze", "lh_rh_silver", "lh_rh_gold"
-DATE_ARRETE = "2025-12-31"          # hypothèse H1 / question M01 : à remplacer par la réponse du client
-SEUIL_MASQUAGE = 5                  # hypothèse H9 / question S02
 RUN_ID = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 if EN_FABRIC:
     DOSSIER_FICHIERS = Path("/lakehouse/default/Files/pack_rh")
+elif EN_COLAB:
+    DOSSIER_FICHIERS, LAKE_LOCAL = Path(COLAB_DOSSIER_PACK), Path(COLAB_DOSSIER_LAKE)
 else:
+    DOSSIER_FICHIERS = None
     RACINE = Path(os.environ.get("RH_RACINE", Path.cwd())).resolve()
     while not (RACINE / "data" / "raw").exists() and RACINE != RACINE.parent:
         RACINE = RACINE.parent
@@ -51,7 +88,7 @@ else:
 
 
 def chemin_fichier(nom: str) -> Path:
-    if EN_FABRIC:
+    if DOSSIER_FICHIERS is not None:
         return DOSSIER_FICHIERS / nom
     for dossier in ("data/raw", "docs/mails", "docs/referentiels"):
         if (RACINE / dossier / nom).exists():
@@ -74,6 +111,12 @@ def lire_table(lakehouse: str, table: str):
     return spark.read.parquet(str(LAKE_LOCAL / lakehouse / table))
 
 
+def table_existe(lakehouse: str, table: str) -> bool:
+    if EN_FABRIC:
+        return spark.catalog.tableExists(f"{lakehouse}.{table}")
+    return (LAKE_LOCAL / lakehouse / table).exists()
+
+
 def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", message=""):
     ligne = [(RUN_ID, etape, table, int(entree), int(sortie), int(rejets), statut, message, datetime.now())]
     schema = ("run_id string, etape string, table_cible string, lignes_entree long, lignes_sortie long, "
@@ -82,10 +125,13 @@ def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", 
     print(f"{etape:<8} {table:<32} entrée={entree:>5}  sortie={sortie:>5}  rejets={rejets:>4}  {statut}")
 
 
-print(f"Environnement : {'Fabric' if EN_FABRIC else 'local'} · run {RUN_ID} · arrêté au {DATE_ARRETE}")
+print(f"Environnement : {'Fabric' if EN_FABRIC else 'Colab' if EN_COLAB else 'local'} · run {RUN_ID} "
+      f"· période {DEBUT_PERIODE} → {DATE_ARRETE}")
 
 # %%
 # CELLULE 1 — Dimensions communes : date, pays, département
+from functools import reduce
+
 from pyspark.sql import Window
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
@@ -140,13 +186,18 @@ dim_salarie = (employes
                             .when(F.col("anciennete_annees") < 5, "2 à 5 ans")
                             .when(F.col("anciennete_annees") < 10, "5 à 10 ans").otherwise("10 ans et plus"))
                .withColumn("est_present_arrete", present)
+               .withColumn("est_present_debut", F.col("date_embauche").isNotNull()
+                           & (F.col("date_embauche") <= F.lit(DEBUT_PERIODE))
+                           & (F.col("date_sortie").isNull() | (F.col("date_sortie") >= F.lit(DEBUT_PERIODE))))
+               .withColumn("est_entre_periode", F.col("date_embauche").between(F.lit(DEBUT_PERIODE), F.lit(DATE_ARRETE)))
                .withColumn("est_sorti_periode", (F.col("statut") == "Inactif")
-                           & F.col("date_sortie").between(F.lit("2025-01-01"), F.lit(DATE_ARRETE)))
+                           & F.col("date_sortie").between(F.lit(DEBUT_PERIODE), F.lit(DATE_ARRETE)))
                .join(dim_pays.select("pays", "pays_key"), "pays", "left")
                .join(dim_departement, "departement", "left")
                .select("sk_salarie", "employee_id", "pays_key", "departement_key", "pays", "site", "departement",
                        "grade", "type_contrat", "statut", "date_embauche", "date_sortie", "anciennete_annees",
-                       "tranche_anciennete", "est_present_arrete", "est_sorti_periode", "manager_id", "origine"))
+                       "tranche_anciennete", "est_present_debut", "est_present_arrete", "est_entre_periode",
+                       "est_sorti_periode", "manager_id", "origine"))
 inconnu = spark.createDataFrame([(-1, "Inconnu", 0, 0)], "sk_salarie int, employee_id string, pays_key int, "
                                                          "departement_key int")
 dim_salarie = dim_salarie.unionByName(inconnu, allowMissingColumns=True)
@@ -174,7 +225,9 @@ absences = lire_table(LH_SILVER, "silver_absences")
 fait_absences = avec_cles_salarie(absences).select(
     "absence_id", "sk_salarie", "pays_key", "departement_key",
     cle_date("date_debut").alias("date_debut_key"), cle_date("date_fin").alias("date_fin_key"),
-    "type_absence", "est_absence", "statut_validation", "est_validee", "duree_jours", "chevauchement")
+    "type_absence", "motif_absenteisme", "est_absence", "compte_absenteisme", "est_maladie_courte",
+    "regime_deduit", "statut_validation", "est_validee", "duree_jours", "duree_jours_ouvres",
+    "duree_jours_calendaires", "chevauchement")
 
 formations = lire_table(LH_SILVER, "silver_formations")
 fait_formations = (avec_cles_salarie(formations)
@@ -209,7 +262,7 @@ paie = lire_table(LH_SILVER, "silver_paie")
 fait_paie = avec_cles_salarie(paie.drop("pays")).select(
     "paie_id", "sk_salarie", "pays_key", "departement_key", cle_date("periode").alias("periode_key"), "devise",
     "salaire_brut", "prime", "cout_employeur", "heures_sup", "statut_paie", "est_ext", "brut_negatif_corrige",
-    "devise_corrigee", "paie_apres_sortie")
+    "devise_corrigee", "paie_regularisation")
 
 for nom, df in [("fait_absences", fait_absences), ("fait_formations", fait_formations),
                 ("fait_recrutement", fait_recrutement), ("fait_pointages", fait_pointages),
@@ -250,7 +303,45 @@ for nom, df in [("agg_masse_salariale", agg_masse_salariale), ("agg_engagement",
     journaliser(LH_GOLD, "gold", nom, n, n, message=f"{df.filter('est_masque').count()} groupes masqués")
 
 # %%
-# CELLULE 5 — qualite_donnees : alimente la page « qualité » du tableau de bord (semaine 12)
+# CELLULE 5 — analyse_turnover : la formule générale, et les calculs qui pourraient expliquer 35 %, 22 % et 18 %
+#
+# Client : « voir la règle générale d'un turnover et chercher s'il y a des anomalies ».
+# Formule générale retenue : ((entrées + sorties) / 2) / effectif au début de la période × 100.
+# Les autres colonnes sont des calculs erronés mais fréquents, pour expliquer les écarts entre les trois chiffres.
+org_dep = (lire_table(LH_BRONZE, "bronze_org_chart")
+           .select(F.col("Employee_ID").alias("employee_id"), F.col("Department").alias("departement_org")))
+base = (lire_table(LH_GOLD, "dim_salarie").filter("sk_salarie > 0")
+        .join(org_dep, "employee_id", "left"))
+
+
+def turnover(df, perimetre: str, source: str):
+    return df.agg(
+        F.lit(perimetre).alias("perimetre"), F.lit(source).alias("source_population"),
+        F.sum(F.col("est_present_debut").cast("int")).alias("effectif_debut"),
+        F.sum(F.col("est_present_arrete").cast("int")).alias("effectif_fin"),
+        F.sum(F.col("est_entre_periode").cast("int")).alias("entrees"),
+        F.sum(F.col("est_sorti_periode").cast("int")).alias("sorties"),
+        F.sum(F.col("date_sortie").isNotNull().cast("int")).alias("sorties_toutes_annees"),
+        F.sum((F.col("statut") == "Inactif").cast("int")).alias("inactifs"),
+        F.sum((F.col("statut") == "Actif").cast("int")).alias("actifs"))
+
+
+lignes = [turnover(base, "Groupe", "Référentiel")]
+for dep in [r[0] for r in base.select("departement").distinct().orderBy("departement").collect()]:
+    lignes.append(turnover(base.filter(F.col("departement") == dep), dep, "Référentiel"))
+    lignes.append(turnover(base.filter(F.col("departement_org") == dep), dep, "Organigramme"))
+pct = lambda num, den: F.round(100 * num / den, 1)  # noqa: E731
+analyse = (reduce(lambda a, b: a.unionByName(b), lignes)
+           .withColumn("taux_turnover_general", pct((F.col("entrees") + F.col("sorties")) / 2, F.col("effectif_debut")))
+           .withColumn("taux_depart", pct(F.col("sorties"), (F.col("effectif_debut") + F.col("effectif_fin")) / 2))
+           .withColumn("erreur_toutes_sorties", pct(F.col("sorties_toutes_annees"), F.col("effectif_debut")))
+           .withColumn("erreur_inactifs_sur_actifs", pct(F.col("inactifs"), F.col("actifs"))))
+n = ecrire_table(analyse, LH_GOLD, "analyse_turnover")
+journaliser(LH_GOLD, "gold", "analyse_turnover", n, n)
+analyse.filter("perimetre IN ('Groupe', 'Sales')").show(truncate=False)
+
+# %%
+# CELLULE 6 — qualite_donnees : alimente la page « qualité » du tableau de bord (semaine 12)
 CONTROLES_QUALITE = [
     ("silver_employes", "Statut corrigé (actif sorti)", "statut_corrige"),
     ("silver_employes", "Salarié reconstitué depuis l'organigramme", "origine = 'Reconstitué (organigramme)'"),
@@ -259,7 +350,8 @@ CONTROLES_QUALITE = [
     ("silver_paie", "Identifiant EXT rapproché", "est_ext"),
     ("silver_paie", "Salaire négatif corrigé", "brut_negatif_corrige"),
     ("silver_paie", "Devise corrigée", "devise_corrigee"),
-    ("silver_paie", "Paie après la sortie", "paie_apres_sortie"),
+    ("silver_paie", "Paie de régularisation après la sortie", "paie_regularisation"),
+    ("silver_absences", "Absence courte sans notification (< 3 j)", "est_maladie_courte"),
     ("silver_absences", "Absences qui se chevauchent", "chevauchement"),
     ("silver_absences", "Absence après la sortie", "absence_apres_sortie"),
     ("silver_formations", "Expiration avant réalisation", "expiration_incoherente"),
