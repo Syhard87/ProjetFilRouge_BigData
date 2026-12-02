@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "fin_kpi",
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 0,
+    "width": 760,
+    "height": 680
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_kpi"
+                    }
+                  },
+                  "Property": "ordre"
+                }
+              },
+              "queryRef": "finops_kpi.ordre",
+              "nativeQueryRef": "ordre"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_kpi"
+                    }
+                  },
+                  "Property": "kpi"
+                }
+              },
+              "queryRef": "finops_kpi.kpi",
+              "nativeQueryRef": "kpi"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_kpi"
+                    }
+                  },
+                  "Property": "valeur"
+                }
+              },
+              "queryRef": "finops_kpi.valeur",
+              "nativeQueryRef": "valeur"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_kpi"
+                    }
+                  },
+                  "Property": "unite"
+                }
+              },
+              "queryRef": "finops_kpi.unite",
+              "nativeQueryRef": "unite"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'KPI financiers (Temps 3)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

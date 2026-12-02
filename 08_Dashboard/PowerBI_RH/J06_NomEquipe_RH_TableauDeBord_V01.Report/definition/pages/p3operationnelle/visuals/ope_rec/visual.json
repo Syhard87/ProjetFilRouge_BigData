@@ -1,0 +1,77 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "ope_rec",
+  "position": {
+    "x": 650,
+    "y": 150,
+    "z": 0,
+    "width": 610,
+    "height": 550
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_departement"
+                    }
+                  },
+                  "Property": "departement"
+                }
+              },
+              "queryRef": "dim_departement.departement",
+              "nativeQueryRef": "departement"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Délai moyen de recrutement"
+                }
+              },
+              "queryRef": "dim_salarie.Délai moyen de recrutement",
+              "nativeQueryRef": "Délai moyen de recrutement"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Délai moyen de recrutement (jours)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

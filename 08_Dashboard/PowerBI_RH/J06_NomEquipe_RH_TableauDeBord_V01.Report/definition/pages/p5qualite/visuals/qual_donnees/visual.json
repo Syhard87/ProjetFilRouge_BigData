@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "qual_donnees",
+  "position": {
+    "x": 20,
+    "y": 340,
+    "z": 0,
+    "width": 1240,
+    "height": 360
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "table_source"
+                }
+              },
+              "queryRef": "qualite_donnees.table_source",
+              "nativeQueryRef": "table_source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "controle"
+                }
+              },
+              "queryRef": "qualite_donnees.controle",
+              "nativeQueryRef": "controle"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "type"
+                }
+              },
+              "queryRef": "qualite_donnees.type",
+              "nativeQueryRef": "type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "nb_lignes"
+                }
+              },
+              "queryRef": "qualite_donnees.nb_lignes",
+              "nativeQueryRef": "nb_lignes"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "nb_anomalies"
+                }
+              },
+              "queryRef": "qualite_donnees.nb_anomalies",
+              "nativeQueryRef": "nb_anomalies"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "qualite_donnees"
+                    }
+                  },
+                  "Property": "taux_anomalie"
+                }
+              },
+              "queryRef": "qualite_donnees.taux_anomalie",
+              "nativeQueryRef": "taux_anomalie"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Qualité des données par table'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

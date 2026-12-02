@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "fin_scen",
+  "position": {
+    "x": 800,
+    "y": 20,
+    "z": 0,
+    "width": 460,
+    "height": 680
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_scenarios"
+                    }
+                  },
+                  "Property": "scenario"
+                }
+              },
+              "queryRef": "finops_scenarios.scenario",
+              "nativeQueryRef": "scenario"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_scenarios"
+                    }
+                  },
+                  "Property": "cout_construction_eur"
+                }
+              },
+              "queryRef": "finops_scenarios.cout_construction_eur",
+              "nativeQueryRef": "cout_construction_eur"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_scenarios"
+                    }
+                  },
+                  "Property": "cout_exploitation_mois_eur"
+                }
+              },
+              "queryRef": "finops_scenarios.cout_exploitation_mois_eur",
+              "nativeQueryRef": "cout_exploitation_mois_eur"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "finops_scenarios"
+                    }
+                  },
+                  "Property": "cout_3_ans_eur"
+                }
+              },
+              "queryRef": "finops_scenarios.cout_3_ans_eur",
+              "nativeQueryRef": "cout_3_ans_eur"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Coûts des 3 scénarios (Temps 4)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "verif_mesures",
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 0,
+    "width": 600,
+    "height": 680
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Effectif présent"
+                }
+              },
+              "queryRef": "dim_salarie.Effectif présent",
+              "nativeQueryRef": "Effectif présent"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Effectif début"
+                }
+              },
+              "queryRef": "dim_salarie.Effectif début",
+              "nativeQueryRef": "Effectif début"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Entrées"
+                }
+              },
+              "queryRef": "dim_salarie.Entrées",
+              "nativeQueryRef": "Entrées"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Sorties"
+                }
+              },
+              "queryRef": "dim_salarie.Sorties",
+              "nativeQueryRef": "Sorties"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Taux de turnover"
+                }
+              },
+              "queryRef": "dim_salarie.Taux de turnover",
+              "nativeQueryRef": "Taux de turnover"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Taux de départ"
+                }
+              },
+              "queryRef": "dim_salarie.Taux de départ",
+              "nativeQueryRef": "Taux de départ"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Jours d'absence"
+                }
+              },
+              "queryRef": "dim_salarie.Jours d'absence",
+              "nativeQueryRef": "Jours d'absence"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Jours ouvrés de la période"
+                }
+              },
+              "queryRef": "dim_salarie.Jours ouvrés de la période",
+              "nativeQueryRef": "Jours ouvrés de la période"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Taux d'absentéisme"
+                }
+              },
+              "queryRef": "dim_salarie.Taux d'absentéisme",
+              "nativeQueryRef": "Taux d'absentéisme"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Formations non conformes"
+                }
+              },
+              "queryRef": "dim_salarie.Formations non conformes",
+              "nativeQueryRef": "Formations non conformes"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Taux de conformité"
+                }
+              },
+              "queryRef": "dim_salarie.Taux de conformité",
+              "nativeQueryRef": "Taux de conformité"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Postes ouverts"
+                }
+              },
+              "queryRef": "dim_salarie.Postes ouverts",
+              "nativeQueryRef": "Postes ouverts"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Délai moyen de recrutement"
+                }
+              },
+              "queryRef": "dim_salarie.Délai moyen de recrutement",
+              "nativeQueryRef": "Délai moyen de recrutement"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Taux de télétravail"
+                }
+              },
+              "queryRef": "dim_salarie.Taux de télétravail",
+              "nativeQueryRef": "Taux de télétravail"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Journées > 12 h"
+                }
+              },
+              "queryRef": "dim_salarie.Journées > 12 h",
+              "nativeQueryRef": "Journées > 12 h"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "eNPS"
+                }
+              },
+              "queryRef": "dim_salarie.eNPS",
+              "nativeQueryRef": "eNPS"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mesures DAX (doivent égaler la colonne de droite)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

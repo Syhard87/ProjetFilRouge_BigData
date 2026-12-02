@@ -1,0 +1,1956 @@
+{
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "fr-FR",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "fr-FR",
+    "tables": [
+      {
+        "name": "dim_date",
+        "lineageTag": "e6e0a93c-9650-5ee3-b43d-9692362c56a3",
+        "columns": [
+          {
+            "name": "date_key",
+            "dataType": "int64",
+            "sourceColumn": "date_key",
+            "lineageTag": "8c3e4774-6503-5915-b04d-690cec95bf04",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date",
+            "dataType": "dateTime",
+            "sourceColumn": "date",
+            "lineageTag": "2870fb2f-b84e-5223-b987-41e5d6f40ae6",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy"
+          },
+          {
+            "name": "annee",
+            "dataType": "int64",
+            "sourceColumn": "annee",
+            "lineageTag": "fdd0b068-26a7-55d3-a65b-eeb009152199",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "trimestre",
+            "dataType": "int64",
+            "sourceColumn": "trimestre",
+            "lineageTag": "50bea527-2892-512e-8987-2bda66801f7d",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "mois",
+            "dataType": "int64",
+            "sourceColumn": "mois",
+            "lineageTag": "a613d476-a63a-5e48-966a-ab94896b89f2",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "nom_mois",
+            "dataType": "string",
+            "sourceColumn": "nom_mois",
+            "lineageTag": "ca13ef2a-9b91-5841-930e-a00a39402b5d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "annee_mois",
+            "dataType": "string",
+            "sourceColumn": "annee_mois",
+            "lineageTag": "2759406d-2dec-5424-aaa5-25d0a1990cea",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_weekend",
+            "dataType": "boolean",
+            "sourceColumn": "est_weekend",
+            "lineageTag": "c275402c-be74-5601-8292-8b440db70787",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"dim_date.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_pays",
+        "lineageTag": "6d70b815-b5d4-565a-8aef-cb3a0c5a4b4c",
+        "columns": [
+          {
+            "name": "pays",
+            "dataType": "string",
+            "sourceColumn": "pays",
+            "lineageTag": "74fde51d-f92d-5d22-be31-a223120f13e1",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "b57ca47b-aab6-5af9-8090-8ebb8540ff10",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "devise",
+            "dataType": "string",
+            "sourceColumn": "devise",
+            "lineageTag": "8180c148-257b-57ac-be31-1332c86f8958",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_pays",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"dim_pays.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_departement",
+        "lineageTag": "7b533779-074a-5e23-be59-e19efa39cb81",
+        "columns": [
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "8543277d-1f73-5661-b9a9-b01af9b11350",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement",
+            "dataType": "string",
+            "sourceColumn": "departement",
+            "lineageTag": "b9f34d08-4fb4-5724-a7ec-8f24a49f10ab",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_departement",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"dim_departement.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_salarie",
+        "lineageTag": "f15839d9-c965-5fb5-99b5-9ea24891d5c9",
+        "columns": [
+          {
+            "name": "sk_salarie",
+            "dataType": "int64",
+            "sourceColumn": "sk_salarie",
+            "lineageTag": "fa9eddd6-f158-5e79-b727-8a5852809a73",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "employee_id",
+            "dataType": "string",
+            "sourceColumn": "employee_id",
+            "lineageTag": "c999b3bc-978f-5f22-957b-1fac5b882f63",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "d72c93be-29b9-540a-b031-6ecfe386cf2c",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "d97c0083-5296-5981-8bd4-c6aa09f081e3",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "pays",
+            "dataType": "string",
+            "sourceColumn": "pays",
+            "lineageTag": "eecafbfe-c183-590f-aa9b-1e2783f9ddd5",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "site",
+            "dataType": "string",
+            "sourceColumn": "site",
+            "lineageTag": "fa87c80f-abcb-5d8a-8ea5-2ff2ff623b8d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "departement",
+            "dataType": "string",
+            "sourceColumn": "departement",
+            "lineageTag": "288b6142-b299-5419-beae-a92628309d1f",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "grade",
+            "dataType": "string",
+            "sourceColumn": "grade",
+            "lineageTag": "ffac50d8-bc5d-528e-b4c8-66d55f695e33",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "type_contrat",
+            "dataType": "string",
+            "sourceColumn": "type_contrat",
+            "lineageTag": "af8a3356-6b9e-5226-9cd6-2dc7e6ff913a",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut",
+            "dataType": "string",
+            "sourceColumn": "statut",
+            "lineageTag": "1b3b16a0-61e5-5261-bb8d-2f1f92e94b2d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "date_embauche",
+            "dataType": "dateTime",
+            "sourceColumn": "date_embauche",
+            "lineageTag": "18e15c14-ff2e-5a66-baa8-c8c9c3f9f005",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy"
+          },
+          {
+            "name": "date_sortie",
+            "dataType": "dateTime",
+            "sourceColumn": "date_sortie",
+            "lineageTag": "16d996d0-0190-57a3-8983-1a9003057be8",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy"
+          },
+          {
+            "name": "anciennete_annees",
+            "dataType": "double",
+            "sourceColumn": "anciennete_annees",
+            "lineageTag": "0a6869c0-339f-5d3e-91c5-712855020344",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "tranche_anciennete",
+            "dataType": "string",
+            "sourceColumn": "tranche_anciennete",
+            "lineageTag": "599d9151-afc3-57b8-9474-7c4ed3c7b32e",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_present_debut",
+            "dataType": "boolean",
+            "sourceColumn": "est_present_debut",
+            "lineageTag": "0e9b3f25-5e08-5b31-8601-ed6f286557a6",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_present_arrete",
+            "dataType": "boolean",
+            "sourceColumn": "est_present_arrete",
+            "lineageTag": "f058aa06-798e-5e09-8ac0-de8aec88b3ef",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_entre_periode",
+            "dataType": "boolean",
+            "sourceColumn": "est_entre_periode",
+            "lineageTag": "b68b8dca-bbab-5176-8b36-466acb5f73cc",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_sorti_periode",
+            "dataType": "boolean",
+            "sourceColumn": "est_sorti_periode",
+            "lineageTag": "1f7e7fc9-b96b-5b93-8ab7-7955af6413ca",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "manager_id",
+            "dataType": "string",
+            "sourceColumn": "manager_id",
+            "lineageTag": "5dbd1cc7-54d4-5c16-bda6-379ba280531a",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "origine",
+            "dataType": "string",
+            "sourceColumn": "origine",
+            "lineageTag": "efdaecb0-cd37-5c9f-90dc-0a49d930a8c2",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_salarie",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"dim_salarie.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Effectif présent",
+            "expression": "CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_present_arrete] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "27dee342-dd9f-5734-aad8-fb661ef35be1"
+          },
+          {
+            "name": "Effectif début",
+            "expression": "CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_present_debut] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "479af926-bf95-5608-9966-27745fb64606"
+          },
+          {
+            "name": "Entrées",
+            "expression": "CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_entre_periode] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "49027835-67ee-5f1a-9c2c-c5206680af88"
+          },
+          {
+            "name": "Sorties",
+            "expression": "CALCULATE ( COUNTROWS ( dim_salarie ), dim_salarie[est_sorti_periode] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "25c89e7c-9c0c-5acd-b651-00d1e7ac02b7"
+          },
+          {
+            "name": "Taux de turnover",
+            "expression": "DIVIDE ( ( [Entrées] + [Sorties] ) / 2, [Effectif début] )",
+            "formatString": "0.0 %;-0.0 %;0.0 %",
+            "displayFolder": "KPI",
+            "lineageTag": "d297040f-6aeb-5105-9c35-6aac8077f0a6"
+          },
+          {
+            "name": "Taux de départ",
+            "expression": "DIVIDE ( [Sorties], ( [Effectif début] + [Effectif présent] ) / 2 )",
+            "formatString": "0.0 %;-0.0 %;0.0 %",
+            "displayFolder": "KPI",
+            "lineageTag": "3140743d-00ca-5c28-b551-31a0680db9df"
+          },
+          {
+            "name": "Jours d'absence",
+            "expression": "CALCULATE ( SUM ( fait_absences[duree_jours] ), fait_absences[compte_absenteisme] = TRUE (), fait_absences[est_validee] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "f6e5dc53-46c4-5418-b870-72a16c75ae05"
+          },
+          {
+            "name": "Jours ouvrés de la période",
+            "expression": "CALCULATE ( COUNTROWS ( dim_date ), dim_date[annee] = 2025, dim_date[est_weekend] = FALSE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "214fb8fc-f482-515b-b7bb-48dcbe855ca9"
+          },
+          {
+            "name": "Taux d'absentéisme",
+            "expression": "DIVIDE ( [Jours d'absence], ( [Effectif début] + [Effectif présent] ) / 2 * [Jours ouvrés de la période] )",
+            "formatString": "0.00 %;-0.00 %;0.00 %",
+            "displayFolder": "KPI",
+            "lineageTag": "004f93f5-3f0d-5d0e-9eda-cbdda288de14"
+          },
+          {
+            "name": "Formations non conformes",
+            "expression": "CALCULATE ( COUNTROWS ( fait_formations ), fait_formations[est_non_conforme] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "97fed97f-e802-59e8-a690-e7bdd8710bd4"
+          },
+          {
+            "name": "Taux de conformité",
+            "expression": "1 - DIVIDE ( [Formations non conformes], CALCULATE ( COUNTROWS ( fait_formations ), fait_formations[est_obligatoire] = TRUE (), dim_salarie[est_present_arrete] = TRUE () ) )",
+            "formatString": "0.0 %;-0.0 %;0.0 %",
+            "displayFolder": "KPI",
+            "lineageTag": "0a38fe50-eb3b-5173-a410-e5599a07db66"
+          },
+          {
+            "name": "Postes ouverts",
+            "expression": "CALCULATE ( COUNTROWS ( fait_recrutement ), fait_recrutement[statut] = \"Ouvert\" )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "a60e60f4-d132-5235-b99f-d32ca83f26a5"
+          },
+          {
+            "name": "Délai moyen de recrutement",
+            "expression": "AVERAGE ( fait_recrutement[delai_jours] )",
+            "formatString": "#,0.0",
+            "displayFolder": "KPI",
+            "lineageTag": "582b37f7-38ea-51ac-910e-a544e79003f4"
+          },
+          {
+            "name": "Taux de télétravail",
+            "expression": "DIVIDE ( CALCULATE ( COUNTROWS ( fait_pointages ), fait_pointages[mode_travail] = \"Télétravail\" ), CALCULATE ( COUNTROWS ( fait_pointages ), fait_pointages[mode_travail] <> \"Non renseigné\" ) )",
+            "formatString": "0.0 %;-0.0 %;0.0 %",
+            "displayFolder": "KPI",
+            "lineageTag": "0901c53e-3e0e-57a3-b853-9dce635a809f"
+          },
+          {
+            "name": "Journées > 12 h",
+            "expression": "CALCULATE ( COUNTROWS ( fait_pointages ), fait_pointages[journee_longue] = TRUE () )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "d7b2333f-0a2a-5957-9467-55bc6301348b"
+          },
+          {
+            "name": "eNPS",
+            "expression": "DIVIDE ( SUMX ( FILTER ( agg_engagement, agg_engagement[est_masque] = FALSE () ), agg_engagement[enps] * agg_engagement[nb_reponses] ), CALCULATE ( SUM ( agg_engagement[nb_reponses] ), agg_engagement[est_masque] = FALSE () ) )",
+            "formatString": "#,0.0",
+            "displayFolder": "KPI",
+            "lineageTag": "befe765b-632a-5225-a7fb-788e46ab3161"
+          },
+          {
+            "name": "Masse salariale brute (devise locale)",
+            "expression": "SUM ( agg_masse_salariale[total_brut] )",
+            "formatString": "#,0",
+            "displayFolder": "KPI",
+            "lineageTag": "4fb693a5-5c06-55d5-9ef3-7255fa725e1f"
+          }
+        ]
+      },
+      {
+        "name": "fait_absences",
+        "lineageTag": "8cfa2fd6-6a26-580f-bfca-de4f5474b0fe",
+        "columns": [
+          {
+            "name": "absence_id",
+            "dataType": "string",
+            "sourceColumn": "absence_id",
+            "lineageTag": "1c2fb035-1a9a-5de1-9f97-a34fa488710e",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sk_salarie",
+            "dataType": "int64",
+            "sourceColumn": "sk_salarie",
+            "lineageTag": "98fc3e01-0cd1-5c7e-ab93-cdfc4b3b3aca",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "cffc2528-19ee-52ea-8a1a-07f03dbbd43b",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "0e16bcd3-2c82-54ba-bf09-18777f82663a",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_debut_key",
+            "dataType": "int64",
+            "sourceColumn": "date_debut_key",
+            "lineageTag": "6a430252-3bb2-53f5-810f-15e301efca9d",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_fin_key",
+            "dataType": "int64",
+            "sourceColumn": "date_fin_key",
+            "lineageTag": "f8264125-8247-5146-8ca2-fbb1d1ca63a2",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "type_absence",
+            "dataType": "string",
+            "sourceColumn": "type_absence",
+            "lineageTag": "296bdc17-467e-5973-8f20-2820f2f8bc46",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "motif_absenteisme",
+            "dataType": "string",
+            "sourceColumn": "motif_absenteisme",
+            "lineageTag": "817c4a24-77ff-5ba9-add1-4b4ae49e4473",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_absence",
+            "dataType": "boolean",
+            "sourceColumn": "est_absence",
+            "lineageTag": "cc99a13d-c2e0-5762-80e8-be1c5490e13b",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "compte_absenteisme",
+            "dataType": "boolean",
+            "sourceColumn": "compte_absenteisme",
+            "lineageTag": "5aef70b9-64ca-5597-9b51-12c80e81b521",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_maladie_courte",
+            "dataType": "boolean",
+            "sourceColumn": "est_maladie_courte",
+            "lineageTag": "da7b7551-986b-5aa4-b534-ba10ea7b44ed",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "regime_deduit",
+            "dataType": "string",
+            "sourceColumn": "regime_deduit",
+            "lineageTag": "14b4af17-ebf0-573d-a2a3-e6fb8f0f25f3",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut_validation",
+            "dataType": "string",
+            "sourceColumn": "statut_validation",
+            "lineageTag": "240e59a5-e258-5601-b7e7-d60fd3b57da3",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_validee",
+            "dataType": "boolean",
+            "sourceColumn": "est_validee",
+            "lineageTag": "e7122c8b-7689-5840-83ad-5a17d6b09834",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "duree_jours",
+            "dataType": "int64",
+            "sourceColumn": "duree_jours",
+            "lineageTag": "61d655f4-1b45-5d2d-8647-dd92ecbd6917",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "duree_jours_ouvres",
+            "dataType": "int64",
+            "sourceColumn": "duree_jours_ouvres",
+            "lineageTag": "98332f96-a39a-57d9-a082-f4cdda7e7358",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "duree_jours_calendaires",
+            "dataType": "int64",
+            "sourceColumn": "duree_jours_calendaires",
+            "lineageTag": "a21508ce-87c8-5582-bc80-32f305072e8d",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "chevauchement",
+            "dataType": "boolean",
+            "sourceColumn": "chevauchement",
+            "lineageTag": "990c58e2-cb4e-5f92-b1f1-d3510b8f6273",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fait_absences",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"fait_absences.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fait_formations",
+        "lineageTag": "1f4fceab-248d-5598-a095-70e99104592c",
+        "columns": [
+          {
+            "name": "formation_id",
+            "dataType": "string",
+            "sourceColumn": "formation_id",
+            "lineageTag": "e4f330e5-1304-5b68-a8d0-50f8b2f8d02c",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sk_salarie",
+            "dataType": "int64",
+            "sourceColumn": "sk_salarie",
+            "lineageTag": "aa77c6f9-8dd1-5fde-8925-85c52125bf5c",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "12029593-f171-5905-8cf1-302d577f1251",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "c0a12249-0b42-5570-8fa7-af7b185ecd2f",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_realisation_key",
+            "dataType": "int64",
+            "sourceColumn": "date_realisation_key",
+            "lineageTag": "1f8a5c14-399c-54a7-9edc-6cc16a703d09",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_expiration_key",
+            "dataType": "double",
+            "sourceColumn": "date_expiration_key",
+            "lineageTag": "d9a4ef93-502d-511a-8f66-ce87769be635",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "formation",
+            "dataType": "string",
+            "sourceColumn": "formation",
+            "lineageTag": "9a3ac30d-254b-5972-9af0-e703c4b0d151",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut",
+            "dataType": "string",
+            "sourceColumn": "statut",
+            "lineageTag": "cfd6eedf-6e21-5ab4-94b9-9dedd2f849ae",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_obligatoire",
+            "dataType": "boolean",
+            "sourceColumn": "est_obligatoire",
+            "lineageTag": "937dab13-9cf5-55d5-b198-392f6e9e763d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_expiree",
+            "dataType": "boolean",
+            "sourceColumn": "est_expiree",
+            "lineageTag": "d9a997f3-cd55-5b1c-baba-bbbfec8e62c9",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "est_non_conforme",
+            "dataType": "boolean",
+            "sourceColumn": "est_non_conforme",
+            "lineageTag": "4e7d0acf-f359-567a-8c6f-9010533bdeef",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "score",
+            "dataType": "int64",
+            "sourceColumn": "score",
+            "lineageTag": "85cf58dd-1ee8-5b07-a2e6-c49fc0df83f9",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "source",
+            "dataType": "string",
+            "sourceColumn": "source",
+            "lineageTag": "46ec60c5-78f1-5261-b9c2-49a112208b49",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fait_formations",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"fait_formations.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fait_recrutement",
+        "lineageTag": "f266cb6c-b037-5364-b63b-51afd668ebf4",
+        "columns": [
+          {
+            "name": "poste_id",
+            "dataType": "string",
+            "sourceColumn": "poste_id",
+            "lineageTag": "2e7092c5-2cab-55f3-a6c2-705d061696e8",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "b2bb2f0d-411c-5f6c-ad34-c3314283d95a",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "6be607bb-5c7b-567e-91ce-c0a2f3e8ebb7",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_ouverture_key",
+            "dataType": "int64",
+            "sourceColumn": "date_ouverture_key",
+            "lineageTag": "45c06ec1-a2a3-5960-8b58-ed33c2a30b92",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_cloture_key",
+            "dataType": "double",
+            "sourceColumn": "date_cloture_key",
+            "lineageTag": "b19d8a81-5f67-58f8-a943-3a629b07e671",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "grade",
+            "dataType": "string",
+            "sourceColumn": "grade",
+            "lineageTag": "4a9f1582-b40a-5018-b3ff-f7556f991889",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut",
+            "dataType": "string",
+            "sourceColumn": "statut",
+            "lineageTag": "2a7eb325-4189-557f-9e97-700ab1000303",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut_budget",
+            "dataType": "string",
+            "sourceColumn": "statut_budget",
+            "lineageTag": "311f5a3d-95fa-502a-8cd9-841b26046ee7",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "candidats",
+            "dataType": "int64",
+            "sourceColumn": "candidats",
+            "lineageTag": "4b5f5e4f-736d-5b03-87bc-1971b3bbf6f2",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "finalistes",
+            "dataType": "int64",
+            "sourceColumn": "finalistes",
+            "lineageTag": "51876559-4cc7-5920-b772-2f4ee84ecfc8",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "delai_jours",
+            "dataType": "double",
+            "sourceColumn": "delai_jours",
+            "lineageTag": "800fb5d0-8a1a-5d11-8477-5ab0a4f16e7c",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "sk_responsable",
+            "dataType": "int64",
+            "sourceColumn": "sk_responsable",
+            "lineageTag": "0235a3c3-dcad-59ee-a983-3f710dcba4fd",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "canal",
+            "dataType": "string",
+            "sourceColumn": "canal",
+            "lineageTag": "3e32cd5d-7309-516c-baa9-a7af81372932",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "cloture_manquante",
+            "dataType": "boolean",
+            "sourceColumn": "cloture_manquante",
+            "lineageTag": "7a78cdf4-d005-52ea-a822-088db65ce99b",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "finalistes_sup_candidats",
+            "dataType": "boolean",
+            "sourceColumn": "finalistes_sup_candidats",
+            "lineageTag": "9abf5a54-a5a7-544c-bf36-1e0f22b0b9fb",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "embauche_hors_budget",
+            "dataType": "boolean",
+            "sourceColumn": "embauche_hors_budget",
+            "lineageTag": "a7f8de2d-a64e-509e-b00d-ed1b8dc264e8",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fait_recrutement",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"fait_recrutement.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "fait_pointages",
+        "lineageTag": "4854251d-6cdc-55b9-90a2-736eb92a303b",
+        "columns": [
+          {
+            "name": "pointage_id",
+            "dataType": "string",
+            "sourceColumn": "pointage_id",
+            "lineageTag": "0c008cff-94fa-53e5-8cd9-fed1be4c978f",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sk_salarie",
+            "dataType": "int64",
+            "sourceColumn": "sk_salarie",
+            "lineageTag": "64c96257-0647-5ed3-96d6-d763e4892a3c",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "5c83e4a1-f545-53f8-b07c-a2e51e24fd5c",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "e5c1b0dd-e684-50fe-94c7-add497663143",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "date_key",
+            "dataType": "int64",
+            "sourceColumn": "date_key",
+            "lineageTag": "6aa50cc1-4987-5113-ace6-b8fe62459235",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "mode_travail",
+            "dataType": "string",
+            "sourceColumn": "mode_travail",
+            "lineageTag": "a751cd5b-9023-5ed6-ae64-5afd1c111e28",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "heures",
+            "dataType": "double",
+            "sourceColumn": "heures",
+            "lineageTag": "53ad3acd-7695-508e-bab5-70ef77837574",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "journee_longue",
+            "dataType": "boolean",
+            "sourceColumn": "journee_longue",
+            "lineageTag": "79992208-7ec4-5217-b849-0231a3838f4a",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sortie_avant_entree",
+            "dataType": "boolean",
+            "sourceColumn": "sortie_avant_entree",
+            "lineageTag": "38c5f05b-5d55-5871-929e-9b523154b62c",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "fait_pointages",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"fait_pointages.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "agg_masse_salariale",
+        "lineageTag": "e4c2094b-d36f-5cee-abb0-b77a5fb81c4e",
+        "columns": [
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "e95e3687-8309-52ba-a5c2-1c5a632e5203",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "aca5535d-765b-5640-b3e4-00e2955e37c4",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "devise",
+            "dataType": "string",
+            "sourceColumn": "devise",
+            "lineageTag": "750f094b-24fb-555a-a7e4-468bcb30af42",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nb_salaries",
+            "dataType": "int64",
+            "sourceColumn": "nb_salaries",
+            "lineageTag": "b934cb8f-89d7-5075-9080-b9fa71122a73",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "total_brut",
+            "dataType": "double",
+            "sourceColumn": "total_brut",
+            "lineageTag": "7d21d3a3-ab48-5ff5-a844-8841e518910a",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "total_primes",
+            "dataType": "double",
+            "sourceColumn": "total_primes",
+            "lineageTag": "e7c15985-8fa0-5fb6-8f71-8d0f126f73ed",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "total_cout_employeur",
+            "dataType": "double",
+            "sourceColumn": "total_cout_employeur",
+            "lineageTag": "9ae48f89-8767-568f-858b-4bf2edd0fedc",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "est_masque",
+            "dataType": "boolean",
+            "sourceColumn": "est_masque",
+            "lineageTag": "fe71c939-19da-5b85-bd10-1f04f5e26de3",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "agg_masse_salariale",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"agg_masse_salariale.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "agg_engagement",
+        "lineageTag": "1c8decb4-c635-500a-8105-1bed109bbb22",
+        "columns": [
+          {
+            "name": "pays_key",
+            "dataType": "int64",
+            "sourceColumn": "pays_key",
+            "lineageTag": "b2a03a95-b70d-573f-b732-ba69607652e6",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "site",
+            "dataType": "string",
+            "sourceColumn": "site",
+            "lineageTag": "b34fc411-eabe-5dba-ac94-aac932bf9576",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "departement_key",
+            "dataType": "int64",
+            "sourceColumn": "departement_key",
+            "lineageTag": "63c29379-64f6-5d05-8ad3-be28c1d7ce31",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "nb_reponses",
+            "dataType": "int64",
+            "sourceColumn": "nb_reponses",
+            "lineageTag": "d60a22bd-e466-5c53-9b2a-0cefa5e59569",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "engagement_moyen",
+            "dataType": "double",
+            "sourceColumn": "engagement_moyen",
+            "lineageTag": "0b6b6a24-01f5-57be-a077-cb1f25181e21",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "score_manager_moyen",
+            "dataType": "double",
+            "sourceColumn": "score_manager_moyen",
+            "lineageTag": "cba1c7cf-60d5-51d8-96a2-b97d0bc9adc2",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "score_charge_moyen",
+            "dataType": "double",
+            "sourceColumn": "score_charge_moyen",
+            "lineageTag": "e5ef3688-be7d-597a-88db-d0c12dee6819",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "enps",
+            "dataType": "double",
+            "sourceColumn": "enps",
+            "lineageTag": "d3c671f1-36b8-5b8f-ae11-82b252a55116",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "est_masque",
+            "dataType": "boolean",
+            "sourceColumn": "est_masque",
+            "lineageTag": "a78243ab-d8dd-589e-827d-5cb360348006",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "agg_engagement",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"agg_engagement.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "analyse_turnover",
+        "lineageTag": "e3b9170f-7404-5bda-bc18-d7facbca113d",
+        "columns": [
+          {
+            "name": "perimetre",
+            "dataType": "string",
+            "sourceColumn": "perimetre",
+            "lineageTag": "9d9e220c-4114-5061-adff-fb25bcfc9351",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "source_population",
+            "dataType": "string",
+            "sourceColumn": "source_population",
+            "lineageTag": "46cc57a6-caaa-5fce-847c-496bde2d8514",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "effectif_debut",
+            "dataType": "double",
+            "sourceColumn": "effectif_debut",
+            "lineageTag": "7e5d6ae4-f924-5c94-a7e9-dd8f043a42b2",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "effectif_fin",
+            "dataType": "double",
+            "sourceColumn": "effectif_fin",
+            "lineageTag": "ca9b0f45-cd27-52b0-ac8b-a2853cbbf4e4",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "entrees",
+            "dataType": "double",
+            "sourceColumn": "entrees",
+            "lineageTag": "abe45535-46de-573a-9e86-eddd96548ceb",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "sorties",
+            "dataType": "double",
+            "sourceColumn": "sorties",
+            "lineageTag": "f1ccb990-3cbf-5ee0-bff2-a07cee6d3589",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "sorties_toutes_annees",
+            "dataType": "double",
+            "sourceColumn": "sorties_toutes_annees",
+            "lineageTag": "a2c8fc5c-bd4b-54f0-9179-5a62d34e329e",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "inactifs",
+            "dataType": "double",
+            "sourceColumn": "inactifs",
+            "lineageTag": "238306c1-05ea-57e1-9f75-ccf1d5415f4f",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "actifs",
+            "dataType": "double",
+            "sourceColumn": "actifs",
+            "lineageTag": "ab51742a-271d-5690-ba5a-db17c60d556b",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "taux_turnover_general",
+            "dataType": "double",
+            "sourceColumn": "taux_turnover_general",
+            "lineageTag": "8f15c4b3-366a-5802-b5c8-856e7852663c",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "taux_depart",
+            "dataType": "double",
+            "sourceColumn": "taux_depart",
+            "lineageTag": "70ce871c-3e9a-5af5-9ca1-e68653c55c87",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "erreur_toutes_sorties",
+            "dataType": "double",
+            "sourceColumn": "erreur_toutes_sorties",
+            "lineageTag": "d57ce9d3-e2e4-5d0a-a98a-7053b12a4d54",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "erreur_inactifs_sur_actifs",
+            "dataType": "double",
+            "sourceColumn": "erreur_inactifs_sur_actifs",
+            "lineageTag": "ef5e7454-6859-5770-9b29-004243aad326",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "analyse_turnover",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"analyse_turnover.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "qualite_donnees",
+        "lineageTag": "f34bcd40-ec0f-501e-852c-4102644714dd",
+        "columns": [
+          {
+            "name": "table_source",
+            "dataType": "string",
+            "sourceColumn": "table_source",
+            "lineageTag": "c40206b6-566d-56c3-aa7f-ad916f79ef10",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "controle",
+            "dataType": "string",
+            "sourceColumn": "controle",
+            "lineageTag": "3ad1ccf3-53a8-525b-af66-6c2f76fae19d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "type",
+            "dataType": "string",
+            "sourceColumn": "type",
+            "lineageTag": "835e735f-ab45-5dea-bd96-27ef96be638b",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "nb_lignes",
+            "dataType": "int64",
+            "sourceColumn": "nb_lignes",
+            "lineageTag": "af8334b8-d5cf-5cd2-9e5b-be302fd467fa",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "nb_anomalies",
+            "dataType": "int64",
+            "sourceColumn": "nb_anomalies",
+            "lineageTag": "a747af3c-0c26-5cae-8b52-da442681fa9f",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "taux_anomalie",
+            "dataType": "double",
+            "sourceColumn": "taux_anomalie",
+            "lineageTag": "40ad8249-3fa4-5f36-8d4e-e2081a70f8a8",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "run_id",
+            "dataType": "string",
+            "sourceColumn": "run_id",
+            "lineageTag": "005da921-1d3d-507f-8196-5a9e4a844828",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "qualite_donnees",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"qualite_donnees.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "controles",
+        "lineageTag": "c72edf1b-2645-5289-9684-61b411d4e6b6",
+        "columns": [
+          {
+            "name": "run_id",
+            "dataType": "string",
+            "sourceColumn": "run_id",
+            "lineageTag": "3ebbd8f3-f048-5325-9b17-5499ca283026",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "controle",
+            "dataType": "string",
+            "sourceColumn": "controle",
+            "lineageTag": "ac60c6d9-900c-5f6f-85a6-6c268d88362a",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "attendu",
+            "dataType": "string",
+            "sourceColumn": "attendu",
+            "lineageTag": "34b2bdad-3eac-5d7d-a079-3fbfdc7ce020",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "obtenu",
+            "dataType": "string",
+            "sourceColumn": "obtenu",
+            "lineageTag": "a0efbcc2-0b76-51a9-914e-6f5034ed2e10",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "statut",
+            "dataType": "string",
+            "sourceColumn": "statut",
+            "lineageTag": "7d49d195-7516-5616-9392-b0b828af7c6d",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "controles",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"controles.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "kpi_reference",
+        "lineageTag": "538497ba-6f8f-5b67-a8dd-7e7180c5345f",
+        "columns": [
+          {
+            "name": "run_id",
+            "dataType": "string",
+            "sourceColumn": "run_id",
+            "lineageTag": "8b918e3e-8297-52ee-84ae-0ecc0e645986",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "date_arrete",
+            "dataType": "string",
+            "sourceColumn": "date_arrete",
+            "lineageTag": "792ad9a7-e54a-5700-9e3e-4572f9eb8e88",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kpi",
+            "dataType": "string",
+            "sourceColumn": "kpi",
+            "lineageTag": "4019e74c-8248-5c97-acbd-a6f41c935640",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valeur",
+            "dataType": "double",
+            "sourceColumn": "valeur",
+            "lineageTag": "37bbe646-4950-5e7e-aba4-775a76952f99",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "kpi_reference",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"kpi_reference.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "finops_kpi",
+        "lineageTag": "ad56b94c-6f28-5e7c-a498-9b5e88a653ef",
+        "columns": [
+          {
+            "name": "ordre",
+            "dataType": "int64",
+            "sourceColumn": "ordre",
+            "lineageTag": "1d831854-95d5-5ec7-9aa9-0586dbb1d8b6",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "kpi",
+            "dataType": "string",
+            "sourceColumn": "kpi",
+            "lineageTag": "5083057e-3bf8-5d13-aad6-5a8bc0e92c8c",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "valeur",
+            "dataType": "double",
+            "sourceColumn": "valeur",
+            "lineageTag": "09ed25af-4373-5bb8-99bb-b3b74fa0672b",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "unite",
+            "dataType": "string",
+            "sourceColumn": "unite",
+            "lineageTag": "b9623459-e4cf-51cf-a1c5-3a3dcc7c2707",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "formule",
+            "dataType": "string",
+            "sourceColumn": "formule",
+            "lineageTag": "99db46f7-7631-52da-bcab-f204041b86e7",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "run_id",
+            "dataType": "string",
+            "sourceColumn": "run_id",
+            "lineageTag": "a4f15163-0d7c-5be9-bcdd-5af9d6f17768",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "mesure",
+            "dataType": "string",
+            "sourceColumn": "mesure",
+            "lineageTag": "186946b6-fb2b-5da3-acab-d8bb77bea287",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "finops_kpi",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"finops_kpi.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "finops_couts",
+        "lineageTag": "8d97f8ac-6a0f-5a45-911a-80ab29d97f85",
+        "columns": [
+          {
+            "name": "ChargePeriodStart",
+            "dataType": "dateTime",
+            "sourceColumn": "ChargePeriodStart",
+            "lineageTag": "74ae620a-6051-51d1-90f2-d8f6a7f594d0",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy hh:nn"
+          },
+          {
+            "name": "ChargePeriodEnd",
+            "dataType": "dateTime",
+            "sourceColumn": "ChargePeriodEnd",
+            "lineageTag": "8e801943-24fb-5959-b386-47649740d9ac",
+            "summarizeBy": "none",
+            "formatString": "dd/mm/yyyy hh:nn"
+          },
+          {
+            "name": "ChargeCategory",
+            "dataType": "string",
+            "sourceColumn": "ChargeCategory",
+            "lineageTag": "c1f7cd8d-e2d3-5b0d-8665-44b6ad22eefc",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ChargeDescription",
+            "dataType": "string",
+            "sourceColumn": "ChargeDescription",
+            "lineageTag": "434cf112-9132-5174-8541-a891da18f689",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ProviderName",
+            "dataType": "string",
+            "sourceColumn": "ProviderName",
+            "lineageTag": "a1253e24-9130-57a5-84c7-d4e99f69959e",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ServiceName",
+            "dataType": "string",
+            "sourceColumn": "ServiceName",
+            "lineageTag": "37c2a64d-b9f1-5269-b114-a369f61d13ef",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ServiceCategory",
+            "dataType": "string",
+            "sourceColumn": "ServiceCategory",
+            "lineageTag": "eb09e252-931f-54d6-b92f-f4bdb0a7291d",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ResourceName",
+            "dataType": "string",
+            "sourceColumn": "ResourceName",
+            "lineageTag": "61d49987-1779-5b4c-b351-05e09103148a",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "SkuId",
+            "dataType": "string",
+            "sourceColumn": "SkuId",
+            "lineageTag": "1fe8aade-5a70-538c-9250-edbe759439de",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ConsumedQuantity",
+            "dataType": "double",
+            "sourceColumn": "ConsumedQuantity",
+            "lineageTag": "b0cdb4d6-6d13-5368-875f-1468fb67d3cb",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "ConsumedUnit",
+            "dataType": "string",
+            "sourceColumn": "ConsumedUnit",
+            "lineageTag": "ce8ce576-1384-5652-a6c7-387d8e395a63",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ListUnitPrice",
+            "dataType": "double",
+            "sourceColumn": "ListUnitPrice",
+            "lineageTag": "f3cee516-14eb-579e-a4c9-86a6d7f9659c",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "PricingUnit",
+            "dataType": "string",
+            "sourceColumn": "PricingUnit",
+            "lineageTag": "ae010540-e6c7-57f7-bec1-81c84f1256ad",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ListCost",
+            "dataType": "double",
+            "sourceColumn": "ListCost",
+            "lineageTag": "fc1a3f4a-1537-54fd-b31c-0154585164dc",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "BilledCost",
+            "dataType": "double",
+            "sourceColumn": "BilledCost",
+            "lineageTag": "3b6aa2b6-27fe-50e0-b78b-941a209ba894",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "EffectiveCost",
+            "dataType": "double",
+            "sourceColumn": "EffectiveCost",
+            "lineageTag": "eff3b6b0-ce4f-5853-a97c-a386b60323d7",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "BillingCurrency",
+            "dataType": "string",
+            "sourceColumn": "BillingCurrency",
+            "lineageTag": "958ec92a-51fa-54d4-afdc-57afab5d9eb9",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Tags",
+            "dataType": "string",
+            "sourceColumn": "Tags",
+            "lineageTag": "83945c94-1a5a-572c-bcce-1002efe9a4e5",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "finops_couts",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"finops_couts.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "finops_scenarios",
+        "lineageTag": "5ecb32f7-3990-59d6-a31c-aac48c123369",
+        "columns": [
+          {
+            "name": "scenario",
+            "dataType": "string",
+            "sourceColumn": "scenario",
+            "lineageTag": "0e05e733-f41b-556d-97f3-823dcf11c3be",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "contenu",
+            "dataType": "string",
+            "sourceColumn": "contenu",
+            "lineageTag": "622c24b4-b0fd-5b1d-9858-79cba732f692",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "jours_construction",
+            "dataType": "int64",
+            "sourceColumn": "jours_construction",
+            "lineageTag": "32067cef-415e-5831-8e54-67665b69af4a",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "cout_construction_eur",
+            "dataType": "int64",
+            "sourceColumn": "cout_construction_eur",
+            "lineageTag": "1fab46f1-dbb8-5bc4-bb9a-16dd4f6de4ee",
+            "summarizeBy": "none",
+            "formatString": "0"
+          },
+          {
+            "name": "cout_technique_mois_eur",
+            "dataType": "double",
+            "sourceColumn": "cout_technique_mois_eur",
+            "lineageTag": "639b8f45-1408-536d-ac10-56e96e423db2",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "cout_manuel_mois_eur",
+            "dataType": "double",
+            "sourceColumn": "cout_manuel_mois_eur",
+            "lineageTag": "c0ed7785-a108-51cb-9fbd-c041ef623f71",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "cout_exploitation_mois_eur",
+            "dataType": "double",
+            "sourceColumn": "cout_exploitation_mois_eur",
+            "lineageTag": "adbb8052-7b6d-55ad-af51-24fecddf932e",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "cout_annee_1_eur",
+            "dataType": "double",
+            "sourceColumn": "cout_annee_1_eur",
+            "lineageTag": "59d9eff8-d386-56fc-a54c-1f7445aa5555",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "cout_3_ans_eur",
+            "dataType": "double",
+            "sourceColumn": "cout_3_ans_eur",
+            "lineageTag": "ad2d37a9-ae3c-5c8f-851a-99d323adc081",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "alerte_12h_temps_reel",
+            "dataType": "boolean",
+            "sourceColumn": "alerte_12h_temps_reel",
+            "lineageTag": "d31ab16a-3bfb-5f62-813c-5c97d6ab53db",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "run_id",
+            "dataType": "string",
+            "sourceColumn": "run_id",
+            "lineageTag": "971ad6ca-1312-5c47-ac72-66d2ea6d9a99",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "finops_scenarios",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"finops_scenarios.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "finops_tarifs",
+        "lineageTag": "ae9a7149-6f08-537d-8d44-5641ba81d42b",
+        "columns": [
+          {
+            "name": "code",
+            "dataType": "string",
+            "sourceColumn": "code",
+            "lineageTag": "3ba292ea-d2e7-5e47-b410-9a8e414f5cf0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "fournisseur",
+            "dataType": "string",
+            "sourceColumn": "fournisseur",
+            "lineageTag": "efa76547-b125-5268-9527-7a597eb810ed",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "service",
+            "dataType": "string",
+            "sourceColumn": "service",
+            "lineageTag": "12dac3b3-ab6c-5098-af7c-4f3a5cbe4a20",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "categorie",
+            "dataType": "string",
+            "sourceColumn": "categorie",
+            "lineageTag": "60650f07-869b-5d89-987e-e6a9c61cef30",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "prix",
+            "dataType": "double",
+            "sourceColumn": "prix",
+            "lineageTag": "fd61cb24-919d-547e-948c-c55534ae21e8",
+            "summarizeBy": "sum"
+          },
+          {
+            "name": "devise",
+            "dataType": "string",
+            "sourceColumn": "devise",
+            "lineageTag": "516b0898-502e-5624-b9d2-c9571eda8ca7",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unite",
+            "dataType": "string",
+            "sourceColumn": "unite",
+            "lineageTag": "cfa69e8a-9beb-5866-88c2-8523323cf0e9",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "source",
+            "dataType": "string",
+            "sourceColumn": "source",
+            "lineageTag": "3ea00ae9-b67f-5bf1-b869-862990268d0b",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "releve",
+            "dataType": "string",
+            "sourceColumn": "releve",
+            "lineageTag": "a1cad201-98a8-55d8-a874-8a0e5712b86e",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "prix_eur",
+            "dataType": "double",
+            "sourceColumn": "prix_eur",
+            "lineageTag": "9798c19b-209e-5989-8d61-e3f6e394c64d",
+            "summarizeBy": "sum"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "finops_tarifs",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Parquet.Document(File.Contents(DossierPowerBI & \"finops_tarifs.parquet\"))",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "f5eef6fa-23f1-5441-a8f8-689db3280395",
+        "fromTable": "dim_salarie",
+        "fromColumn": "pays_key",
+        "toTable": "dim_pays",
+        "toColumn": "pays_key"
+      },
+      {
+        "name": "5e6a3434-d837-595e-8a66-688294523018",
+        "fromTable": "dim_salarie",
+        "fromColumn": "departement_key",
+        "toTable": "dim_departement",
+        "toColumn": "departement_key"
+      },
+      {
+        "name": "b678e415-fcd1-5af2-aab2-a43417fdce7b",
+        "fromTable": "fait_absences",
+        "fromColumn": "sk_salarie",
+        "toTable": "dim_salarie",
+        "toColumn": "sk_salarie"
+      },
+      {
+        "name": "520bacf2-10ba-5ae8-9a6e-4a73b8ef29d9",
+        "fromTable": "fait_formations",
+        "fromColumn": "sk_salarie",
+        "toTable": "dim_salarie",
+        "toColumn": "sk_salarie"
+      },
+      {
+        "name": "bd9b0af3-0b7c-581c-879c-280e6eb77e3a",
+        "fromTable": "fait_pointages",
+        "fromColumn": "sk_salarie",
+        "toTable": "dim_salarie",
+        "toColumn": "sk_salarie"
+      },
+      {
+        "name": "cb592ec7-7935-5025-87a1-045fbab5f32d",
+        "fromTable": "fait_absences",
+        "fromColumn": "date_debut_key",
+        "toTable": "dim_date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "553261a4-f379-5f76-a695-9b458ca89225",
+        "fromTable": "fait_pointages",
+        "fromColumn": "date_key",
+        "toTable": "dim_date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "1ee6dc5b-1181-5b8a-9e1d-a59093aa4c92",
+        "fromTable": "fait_recrutement",
+        "fromColumn": "date_ouverture_key",
+        "toTable": "dim_date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "60bf191a-64e2-55de-a6f2-5d65ad9e5006",
+        "fromTable": "fait_recrutement",
+        "fromColumn": "pays_key",
+        "toTable": "dim_pays",
+        "toColumn": "pays_key"
+      },
+      {
+        "name": "85419750-5207-5ad8-b196-82488de86a45",
+        "fromTable": "fait_recrutement",
+        "fromColumn": "departement_key",
+        "toTable": "dim_departement",
+        "toColumn": "departement_key"
+      },
+      {
+        "name": "ac9a4cc0-8539-53cc-843c-a3af195f6c1e",
+        "fromTable": "agg_engagement",
+        "fromColumn": "pays_key",
+        "toTable": "dim_pays",
+        "toColumn": "pays_key"
+      },
+      {
+        "name": "9621fef9-4062-5569-b454-7ee43c6013bc",
+        "fromTable": "agg_engagement",
+        "fromColumn": "departement_key",
+        "toTable": "dim_departement",
+        "toColumn": "departement_key"
+      },
+      {
+        "name": "5ba0ee9e-207b-56fb-9271-10ad8b0e23fb",
+        "fromTable": "agg_masse_salariale",
+        "fromColumn": "pays_key",
+        "toTable": "dim_pays",
+        "toColumn": "pays_key"
+      },
+      {
+        "name": "5905787b-de2d-5a50-8956-20d492a64169",
+        "fromTable": "agg_masse_salariale",
+        "fromColumn": "departement_key",
+        "toTable": "dim_departement",
+        "toColumn": "departement_key"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "DossierPowerBI",
+        "kind": "m",
+        "lineageTag": "146720d2-8274-5ad4-b74e-9c6265773709",
+        "expression": "\"C:\\Dev\\export_powerbi\\powerbi\\\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]",
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ]
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"DossierPowerBI\", \"dim_date\", \"dim_pays\", \"dim_departement\", \"dim_salarie\", \"fait_absences\", \"fait_formations\", \"fait_recrutement\", \"fait_pointages\", \"agg_masse_salariale\", \"agg_engagement\", \"analyse_turnover\", \"qualite_donnees\", \"controles\", \"kpi_reference\", \"finops_kpi\", \"finops_couts\", \"finops_scenarios\", \"finops_tarifs\"]"
+      },
+      {
+        "name": "PBIDesktopVersion",
+        "value": "2.130"
+      }
+    ]
+  }
+}

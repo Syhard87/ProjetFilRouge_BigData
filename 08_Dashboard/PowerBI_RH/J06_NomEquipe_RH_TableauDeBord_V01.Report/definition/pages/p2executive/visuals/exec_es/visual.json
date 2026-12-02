@@ -1,0 +1,91 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "exec_es",
+  "position": {
+    "x": 20,
+    "y": 280,
+    "z": 0,
+    "width": 1240,
+    "height": 420
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_departement"
+                    }
+                  },
+                  "Property": "departement"
+                }
+              },
+              "queryRef": "dim_departement.departement",
+              "nativeQueryRef": "departement"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Entrées"
+                }
+              },
+              "queryRef": "dim_salarie.Entrées",
+              "nativeQueryRef": "Entrées"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Sorties"
+                }
+              },
+              "queryRef": "dim_salarie.Sorties",
+              "nativeQueryRef": "Sorties"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Entrées et sorties par département'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

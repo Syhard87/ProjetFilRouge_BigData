@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "ope_a3",
+  "position": {
+    "x": 950,
+    "y": 20,
+    "z": 0,
+    "width": 300,
+    "height": 110
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_salarie"
+                    }
+                  },
+                  "Property": "Jours d'absence"
+                }
+              },
+              "queryRef": "dim_salarie.Jours d'absence",
+              "nativeQueryRef": "Jours d'absence"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

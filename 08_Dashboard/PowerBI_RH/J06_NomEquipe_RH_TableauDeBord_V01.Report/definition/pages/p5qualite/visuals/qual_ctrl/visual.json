@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "qual_ctrl",
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 0,
+    "width": 1240,
+    "height": 300
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "controles"
+                    }
+                  },
+                  "Property": "controle"
+                }
+              },
+              "queryRef": "controles.controle",
+              "nativeQueryRef": "controle"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "controles"
+                    }
+                  },
+                  "Property": "attendu"
+                }
+              },
+              "queryRef": "controles.attendu",
+              "nativeQueryRef": "attendu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "controles"
+                    }
+                  },
+                  "Property": "obtenu"
+                }
+              },
+              "queryRef": "controles.obtenu",
+              "nativeQueryRef": "obtenu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "controles"
+                    }
+                  },
+                  "Property": "statut"
+                }
+              },
+              "queryRef": "controles.statut",
+              "nativeQueryRef": "statut"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Les 10 contrôles de la chaîne'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
