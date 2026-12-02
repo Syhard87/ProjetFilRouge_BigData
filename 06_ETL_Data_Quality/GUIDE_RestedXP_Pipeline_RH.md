@@ -348,6 +348,8 @@ Masse salariale brute (devise locale) = SUM ( agg_masse_salariale[total_brut] )
 
 - [ ] **6b.1** ➜ Dans Colab, lance `nb_05_export_powerbi` (même démarche que les autres notebooks).
   - ✅ La sortie liste 14 fichiers `powerbi/….parquet` et 6 fichiers `livrables/….csv`, dont `rejets.csv` (235 lignes) et `kpi_reference.csv` (16 lignes).
+- [ ] **6b.1 bis** ➜ (Temps 3, FinOps) Lance ensuite `nb_06_finops` : il ajoute `finops_kpi`, `finops_couts`, `finops_scenarios` et `finops_tarifs` dans le même dossier.
+  - ✅ La sortie liste 23 KPI financiers (coût d'une chaîne, coût mensuel, part du temps réel…). Détail : `05_Architecture/J04_NomEquipe_RH_FinOps_Temps3_V01.md`.
 - [ ] **6b.2** ➜ Dans Google Drive : `Mon Drive/lake_rh/export_powerbi` → clic droit → **Télécharger** → décompresse le fichier zip, par exemple dans `C:\RH\export_powerbi`.
   - 💰 Le dossier `livrables/` contient déjà le fichier des rejets et le journal d'exécution demandés en semaine 9 (CSV lisibles dans Excel).
 

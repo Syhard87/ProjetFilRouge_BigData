@@ -1,0 +1,5 @@
+service;releves;cpu_moyen_pct;cpu_max_pct;ram_moyenne_mio;ram_max_mio
+jobmanager;15;1.5;4.2;407;408
+kafka;15;25.1;197.9;439;520
+taskmanager;15;5.2;19.2;556;570
+TOTAL;15;31.8;221.3;1402;1498

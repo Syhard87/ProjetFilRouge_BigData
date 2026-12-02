@@ -19,16 +19,20 @@
 # Parquet dans `COLAB_DOSSIER_LAKE` : les notebooks suivants les y relisent.
 
 # %%
-# CELLULE 0 — Configuration (identique dans les 4 notebooks : toute modification se fait dans les 4)
+# CELLULE 0 — Configuration (identique dans les 6 notebooks : toute modification se fait dans les 6)
 #
 # Le même notebook tourne dans Microsoft Fabric, dans Google Colab et sur un ordinateur (plan B).
 # IDEMPOTENCE : relancer un notebook écrase ses tables et redonne exactement les mêmes données.
-# Seuls les journaux (journal_execution, kpi_historique) s'allongent : ils gardent la trace de chaque exécution.
+# Seuls les journaux (journal_execution, kpi_historique, finops_mesures) s'allongent : ils gardent la trace de
+# chaque exécution.
 import os
 import sys
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
+
+_FINOPS_T0, _FINOPS_DEBUT = time.perf_counter(), datetime.now()   # FinOps : le chronomètre part ici
 
 # ---- Colab uniquement : dossiers dans VOTRE Google Drive (raccourci vers Pack_RH_Expert dans « Mon Drive »)
 COLAB_DOSSIER_PACK = "/content/drive/MyDrive/Pack_RH_Expert"
@@ -43,6 +47,10 @@ MALADIE_COURTE_JOURS = 3              # client : maladie notifiée au-delà de 3
 CALENDRIER_ABSENCES = "ouvres"        # "ouvres" (lundi–vendredi) ou "calendaires" · EN ATTENTE (relance 4)
 CONVERTIR_DEVISES = False             # client : pas de taux de change → montants laissés en devise locale
 
+# ---- FinOps (Temps 3) : chaque notebook mesure ce qu'il consomme (durée, temps processeur, volumes)
+FINOPS_SPARKMEASURE = True            # sparkMeasure (CERN, open source) ; False ou indisponible → chronomètre seul
+SPARKMEASURE_VERSION = "0.28"
+
 EN_COLAB = "google.colab" in sys.modules
 try:
     spark  # noqa: F821 — l'objet spark est fourni par Fabric
@@ -56,7 +64,8 @@ if EN_COLAB:  # installe Spark 3.5 (même version que Fabric) et Java si besoin,
     if shutil.which("java") is None:
         subprocess.run("apt-get -qq update && apt-get -qq install -y openjdk-17-jdk-headless > /dev/null",
                        shell=True, check=True)
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.*", "openpyxl"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyspark==3.5.*", "openpyxl",
+                    f"sparkmeasure=={SPARKMEASURE_VERSION}.*"], check=True)
     from google.colab import drive
     drive.mount("/content/drive")
 
@@ -64,8 +73,18 @@ from pyspark.sql import functions as F
 
 if not EN_FABRIC:
     from pyspark.sql import SparkSession
-    spark = (SparkSession.builder.master("local[*]").appName("pipeline_rh")
-             .config("spark.ui.enabled", "false").getOrCreate())
+
+    def _session(avec_sparkmeasure: bool):
+        b = SparkSession.builder.master("local[*]").appName("pipeline_rh").config("spark.ui.enabled", "false")
+        if avec_sparkmeasure:  # télécharge le connecteur depuis Maven Central (une seule fois, puis cache)
+            b = b.config("spark.jars.packages", f"ch.cern.sparkmeasure:spark-measure_2.12:{SPARKMEASURE_VERSION}")
+        return b.getOrCreate()
+
+    try:
+        spark = _session(FINOPS_SPARKMEASURE)
+    except Exception as erreur:  # pas d'accès à Maven : la chaîne tourne quand même, mesurée au chronomètre
+        print(f"sparkMeasure indisponible ({type(erreur).__name__}) : mesure au chronomètre seulement")
+        spark = _session(False)
     spark.sparkContext.setLogLevel("ERROR")
 
 # Mêmes règles de lecture partout : une date illisible donne NULL au lieu d'une erreur.
@@ -126,8 +145,43 @@ def journaliser(lakehouse, etape, table, entree, sortie, rejets=0, statut="OK", 
     print(f"{etape:<8} {table:<32} entrée={entree:>5}  sortie={sortie:>5}  rejets={rejets:>4}  {statut}")
 
 
+def finops_cloturer(lakehouse: str, notebook: str) -> None:
+    """Dernière cellule de chaque notebook : ajoute une ligne à finops_mesures (journal, jamais écrasé)."""
+    m = {}
+    if _FINOPS_SM is not None:
+        try:
+            _FINOPS_SM.end()
+            m = _FINOPS_SM.aggregate_stagemetrics()
+        except Exception:
+            m = {}
+    duree = round(time.perf_counter() - _FINOPS_T0, 1)
+    v = lambda cle: int(m.get(cle, 0))  # noqa: E731
+    ligne = [(RUN_ID, notebook, "Fabric" if EN_FABRIC else "Colab" if EN_COLAB else "local",
+              "sparkMeasure" if m else "chronomètre", _FINOPS_DEBUT, datetime.now(), float(duree),
+              int(spark.sparkContext.defaultParallelism), v("numStages"), v("numTasks"), v("elapsedTime"),
+              v("executorRunTime"), v("executorCpuTime"), v("jvmGCTime"), v("recordsRead"), v("bytesRead"),
+              v("recordsWritten"), v("bytesWritten"), v("shuffleBytesWritten"))]
+    schema = ("run_id string, notebook string, environnement string, source_mesure string, debut timestamp, "
+              "fin timestamp, duree_s double, nb_coeurs int, nb_etapes_spark long, nb_taches long, "
+              "temps_spark_ms long, temps_execution_ms long, temps_cpu_ms long, temps_gc_ms long, "
+              "lignes_lues long, octets_lus long, lignes_ecrites long, octets_ecrits long, octets_shuffle long")
+    ecrire_table(spark.createDataFrame(ligne, schema), lakehouse, "finops_mesures", mode="append")
+    print(f"FinOps {notebook} : {duree:.0f} s au total, temps processeur Spark {v('executorCpuTime') / 1000:.0f} s, "
+          f"{v('recordsRead')} lignes lues ({'sparkMeasure' if m else 'chronomètre'})")
+
+
+# FinOps : sparkMeasure compte le travail réel de Spark à partir d'ici (tâches, processeur, lectures, écritures)
+_FINOPS_SM = None
+if FINOPS_SPARKMEASURE:
+    try:
+        from sparkmeasure import StageMetrics
+        _FINOPS_SM = StageMetrics(spark)
+        _FINOPS_SM.begin()
+    except Exception:  # paquet ou connecteur absent (ex. Fabric sans bibliothèque) : chronomètre seul
+        _FINOPS_SM = None
+
 print(f"Environnement : {'Fabric' if EN_FABRIC else 'Colab' if EN_COLAB else 'local'} · run {RUN_ID} "
-      f"· période {DEBUT_PERIODE} → {DATE_ARRETE}")
+      f"· période {DEBUT_PERIODE} → {DATE_ARRETE} · FinOps {'sparkMeasure' if _FINOPS_SM else 'chronomètre'}")
 
 # %%
 # CELLULE 1 — Liste des fichiers du pack et manifeste de réception
@@ -213,3 +267,7 @@ for table, (nom, sep) in FICHIERS_DONNEES.items():
     attendu = len(lire_source(nom, sep))
     obtenu = lire_table(LH_BRONZE, table).count()
     print(f"{'✅' if attendu == obtenu else '❌'} {table:<24} fichier={attendu}  table={obtenu}")
+
+# %%
+# CELLULE FINOPS — coût de cette exécution (Temps 3) : à laisser en dernière position
+finops_cloturer(LH_BRONZE, "nb_01_bronze")
