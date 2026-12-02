@@ -20,16 +20,17 @@ RACINE = Path(__file__).resolve().parents[1]
 NOM = "J06_NomEquipe_RH_TableauDeBord_V01"
 SORTIE = RACINE / "08_Dashboard" / "PowerBI_RH"
 DOSSIER_DEFAUT = "C:\\Dev\\export_powerbi\\powerbi\\"
+THEME_BASE = "CY24SU10"
 MS = "https://developer.microsoft.com/json-schemas/fabric/"
 SCHEMA = {
     "pbip": MS + "pbip/pbipProperties/1.0.0/schema.json",
     "pbism": MS + "item/semanticModel/definitionProperties/1.0.0/schema.json",
     "pbir": MS + "item/report/definitionProperties/2.0.0/schema.json",
     "version": MS + "item/report/definition/versionMetadata/1.0.0/schema.json",
-    "report": MS + "item/report/definition/report/1.0.0/schema.json",
+    "report": MS + "item/report/definition/report/1.3.0/schema.json",
     "pages": MS + "item/report/definition/pagesMetadata/1.0.0/schema.json",
-    "page": MS + "item/report/definition/page/1.0.0/schema.json",
-    "visual": MS + "item/report/definition/visualContainer/1.0.0/schema.json",
+    "page": MS + "item/report/definition/page/1.4.0/schema.json",
+    "visual": MS + "item/report/definition/visualContainer/2.0.0/schema.json",
 }
 
 TABLES = ["dim_date", "dim_pays", "dim_departement", "dim_salarie", "fait_absences", "fait_formations",
@@ -255,8 +256,20 @@ def generer(export: Path) -> list[Path]:
     e(rp / "definition.pbir", {"$schema": SCHEMA["pbir"], "version": "4.0",
                                "datasetReference": {"byPath": {"path": f"../{NOM}.SemanticModel"}}})
     d = rp / "definition"
-    e(d / "version.json", {"$schema": SCHEMA["version"], "version": "1.0.0"})
-    e(d / "report.json", {"$schema": SCHEMA["report"], "themeCollection": {}, "layoutOptimization": "None"})
+    e(d / "version.json", {"$schema": SCHEMA["version"], "version": "2.0.0"})   # format PBIR écrit par Power BI Desktop
+    # Thème de base de Power BI (sans lui, Desktop n'affiche aucune page) : copie du thème livré par Desktop
+    theme = rp / "StaticResources" / "SharedResources" / "BaseThemes" / f"{THEME_BASE}.json"
+    theme.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(RACINE / "outils" / "powerbi_ressources" / f"{THEME_BASE}.json", theme)
+    e(d / "report.json", {
+        "$schema": SCHEMA["report"],
+        "themeCollection": {"baseTheme": {"name": THEME_BASE, "reportVersionAtImport": "5.61", "type": "SharedResources"}},
+        "layoutOptimization": "None",
+        "resourcePackages": [{"name": "SharedResources", "type": "SharedResources",
+                              "items": [{"name": THEME_BASE, "path": f"BaseThemes/{THEME_BASE}.json", "type": "BaseTheme"}]}],
+        "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": "AllowSummarizedAndUnderlying",
+                     "defaultDrillFilterOtherVisuals": True, "allowChangeFilterTypes": True, "useEnhancedTooltips": True},
+    })
     e(d / "pages" / "pages.json", {"$schema": SCHEMA["pages"], "pageOrder": [p[0] for p in PAGES],
                                    "activePageName": PAGES[0][0]})
     for nom, titre, visuels in PAGES:
