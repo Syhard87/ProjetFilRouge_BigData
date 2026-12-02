@@ -21,6 +21,14 @@ mkdocs serve      # http://127.0.0.1:8000
 | Architecture Lambda | [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md) |
 | Notebook des coûts | `06_ETL_Data_Quality/notebooks/nb_06_finops` |
 
+## Séance Temps 1 → Temps 4 (mail de Mme Ghaddab)
+
+| Livrable | Fichier |
+|---|---|
+| Compte rendu de la mise en place des données dans le Data Lake | [06_ETL_Data_Quality/J05_NomEquipe_RH_CompteRenduDataLake_V01.md](06_ETL_Data_Quality/J05_NomEquipe_RH_CompteRenduDataLake_V01.md) |
+| Temps 4 : Go / No-Go et ROI (3 scénarios) | [05_Architecture/J05_NomEquipe_RH_BusinessCase_Temps4_V01.md](05_Architecture/J05_NomEquipe_RH_BusinessCase_Temps4_V01.md) |
+| Tableau de bord Power BI prêt à ouvrir (PBIP) | [08_Dashboard/PowerBI_RH/](08_Dashboard/PowerBI_RH/README.md) · `08_Dashboard/PowerBI_RH_pret_a_ouvrir.zip` |
+
 ## Jalon 1 — Comprendre et organiser
 
 | Livrable | Fichier |
