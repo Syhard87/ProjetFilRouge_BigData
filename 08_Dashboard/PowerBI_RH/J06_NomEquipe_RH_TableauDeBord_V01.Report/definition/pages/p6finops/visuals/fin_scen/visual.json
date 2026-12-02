@@ -3,10 +3,10 @@
   "name": "fin_scen",
   "position": {
     "x": 800,
-    "y": 20,
+    "y": 370,
     "z": 0,
     "width": 460,
-    "height": 680
+    "height": 330
   },
   "visual": {
     "visualType": "tableEx",

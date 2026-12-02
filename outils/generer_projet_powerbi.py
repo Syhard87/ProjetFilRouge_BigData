@@ -184,6 +184,19 @@ def cartes(prefixe: str, noms: list[str], y: int, largeur: int = 200) -> list[di
 
 
 DEP = colonne("dim_departement", "departement")
+
+
+def somme(table: str, nom: str) -> dict:
+    return {"field": {"Aggregation": {"Expression": {"Column": {"Expression": {"SourceRef": {"Entity": table}},
+                                                                "Property": nom}}, "Function": 0}},
+            "queryRef": f"Sum({table}.{nom})", "nativeQueryRef": nom}
+
+
+def filtre_pays(nom: str, x, y, l=300, h=110) -> dict:
+    """Segment « pays », synchronisé entre les pages Exécutive, Opérationnelle et Détaillée."""
+    v = visuel(nom, "slicer", x, y, l, h, {"Values": [colonne("dim_pays", "pays")]}, "Pays")
+    v["visual"]["syncGroup"] = {"groupName": "pays", "fieldChanges": True, "filterChanges": True}
+    return v
 PAGES = [
     ("p1verification", "Vérification", [
         visuel("verif_mesures", "multiRowCard", 20, 20, 600, 680, {"Values": [mesure(n) for n in KPI_VERIFIES]},
@@ -193,13 +206,15 @@ PAGES = [
                "Valeurs de référence calculées par Spark (kpi_reference)"),
     ]),
     ("p2executive", "Exécutive",
-     cartes("exec_a", ["Effectif présent", "Effectif début", "Taux de turnover", "Taux de départ"], 20, 300)
-     + cartes("exec_b", ["Taux d'absentéisme", "Taux de conformité", "eNPS", "Taux de télétravail"], 150, 300)
-     + [visuel("exec_es", "clusteredColumnChart", 20, 280, 1240, 420,
+     cartes("exec_a", ["Effectif présent", "Effectif début", "Taux de turnover", "Taux de départ"], 20, 220)
+     + cartes("exec_b", ["Taux d'absentéisme", "Taux de conformité", "eNPS", "Taux de télétravail"], 150, 220)
+     + [filtre_pays("exec_pays", 960, 20, 300, 240),
+        visuel("exec_es", "clusteredColumnChart", 20, 280, 1240, 420,
                {"Category": [DEP], "Y": [mesure("Entrées"), mesure("Sorties")]}, "Entrées et sorties par département")]),
     ("p3operationnelle", "Opérationnelle",
-     cartes("ope_a", ["Postes ouverts", "Délai moyen de recrutement", "Journées > 12 h", "Jours d'absence"], 20, 300)
-     + [visuel("ope_abs", "clusteredBarChart", 20, 150, 610, 550, {"Category": [DEP], "Y": [mesure("Jours d'absence")]},
+     cartes("ope_a", ["Postes ouverts", "Délai moyen de recrutement", "Journées > 12 h", "Jours d'absence"], 20, 220)
+     + [filtre_pays("ope_pays", 960, 20, 300, 110),
+        visuel("ope_abs", "clusteredBarChart", 20, 150, 610, 550, {"Category": [DEP], "Y": [mesure("Jours d'absence")]},
                "Jours d'absence par département"),
         visuel("ope_rec", "clusteredBarChart", 650, 150, 610, 550,
                {"Category": [DEP], "Y": [mesure("Délai moyen de recrutement")]}, "Délai moyen de recrutement (jours)")]),
@@ -208,7 +223,8 @@ PAGES = [
                "Taux de turnover par département"),
         visuel("det_form", "clusteredBarChart", 650, 20, 610, 330,
                {"Category": [DEP], "Y": [mesure("Formations non conformes")]}, "Formations non conformes par département"),
-        visuel("det_masse", "pivotTable", 20, 370, 1240, 330,
+        filtre_pays("det_pays", 960, 370, 300, 330),
+        visuel("det_masse", "pivotTable", 20, 370, 920, 330,
                {"Rows": [colonne("dim_pays", "pays")], "Columns": [colonne("agg_masse_salariale", "devise")],
                 "Values": [mesure("Masse salariale brute (devise locale)")]},
                "Masse salariale brute par pays, en devise locale (jamais additionnée entre devises)",
@@ -229,7 +245,10 @@ PAGES = [
         visuel("fin_kpi", "tableEx", 20, 20, 760, 680,
                {"Values": [colonne("finops_kpi", c) for c in ("ordre", "kpi", "valeur", "unite")]},
                "KPI financiers (Temps 3)"),
-        visuel("fin_scen", "tableEx", 800, 20, 460, 680,
+        visuel("fin_graph", "clusteredBarChart", 800, 20, 460, 330,
+               {"Category": [colonne("finops_scenarios", "scenario")], "Y": [somme("finops_scenarios", "cout_3_ans_eur")]},
+               "Coût sur 3 ans par scénario (€)"),
+        visuel("fin_scen", "tableEx", 800, 370, 460, 330,
                {"Values": [colonne("finops_scenarios", c) for c in
                            ("scenario", "cout_construction_eur", "cout_exploitation_mois_eur", "cout_3_ans_eur")]},
                "Coûts des 3 scénarios (Temps 4)"),
