@@ -27,7 +27,11 @@
               },
               "queryRef": "dim_pays.pays",
               "nativeQueryRef": "pays"
-            },
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
             {
               "field": {
                 "Column": {
@@ -65,6 +69,28 @@
       }
     },
     "drillFilterOtherVisuals": true,
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {

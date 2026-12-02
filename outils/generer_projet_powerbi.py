@@ -164,10 +164,12 @@ def colonne(table: str, nom: str) -> dict:
             "queryRef": f"{table}.{nom}", "nativeQueryRef": nom}
 
 
-def visuel(nom: str, type_visuel: str, x, y, l, h, roles: dict, titre: str | None = None) -> dict:
+def visuel(nom: str, type_visuel: str, x, y, l, h, roles: dict, titre: str | None = None, objets: dict | None = None) -> dict:
     v = {"visualType": type_visuel,
          "query": {"queryState": {role: {"projections": p} for role, p in roles.items()}},
          "drillFilterOtherVisuals": True}
+    if objets:
+        v["objects"] = objets
     if titre:
         v["visualContainerObjects"] = {"title": [{"properties": {
             "show": {"expr": {"Literal": {"Value": "true"}}},
@@ -207,9 +209,12 @@ PAGES = [
         visuel("det_form", "clusteredBarChart", 650, 20, 610, 330,
                {"Category": [DEP], "Y": [mesure("Formations non conformes")]}, "Formations non conformes par département"),
         visuel("det_masse", "pivotTable", 20, 370, 1240, 330,
-               {"Rows": [colonne("dim_pays", "pays"), colonne("agg_masse_salariale", "devise")],
+               {"Rows": [colonne("dim_pays", "pays")], "Columns": [colonne("agg_masse_salariale", "devise")],
                 "Values": [mesure("Masse salariale brute (devise locale)")]},
-               "Masse salariale brute par pays, en devise locale (jamais additionnée entre devises)"),
+               "Masse salariale brute par pays, en devise locale (jamais additionnée entre devises)",
+               # aucun total : additionner des devises différentes n'a pas de sens (pas de taux de change)
+               {"subTotals": [{"properties": {"rowSubtotals": {"expr": {"Literal": {"Value": "false"}}},
+                                              "columnSubtotals": {"expr": {"Literal": {"Value": "false"}}}}}]}),
     ]),
     ("p5qualite", "Qualité", [
         visuel("qual_ctrl", "tableEx", 20, 20, 1240, 300,
