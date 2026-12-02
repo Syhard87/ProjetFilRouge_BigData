@@ -324,12 +324,12 @@ function note(s, texte, y = 4.62) {
   s.addNotes('Antoine — 2 min. Chaque couche a un objectif : Bronze la traçabilité, Silver la fiabilité, Gold l\'analyse, Power BI la décision. Tout tourne en 1 min 51 s, et le même code passe de Colab à Fabric sans réécriture.');
 
   s = pres.addSlide({ masterName: 'CONTENU', sectionTitle: 'Données et transformations' });
-  s.addText('16 KPI de référence, calculés par Spark', { placeholder: 'title' });
+  s.addText('16 KPI, identiques dans Spark et Power BI', { placeholder: 'title' });
   badge(s, 'suzanne');
   [['721', 'salariés présents au 31/12/2025', C.accent1], ['3,8 %', 'turnover du groupe (formule générale)', C.accent2], ['0,62 %', 'taux d\'absentéisme', C.accent3], ['31 %', 'conformité des formations', C.accent4],
    ['306', 'postes ouverts', C.accent1], ['82 j', 'délai moyen de recrutement', C.accent2], ['49 %', 'des pointages en télétravail', C.accent3], ['−47', 'eNPS du groupe', C.accent4]]
     .forEach(([b, t, c], i) => stat(s, 0.5 + (i % 4) * 2.27, 1.2 + Math.floor(i / 4) * 1.5, 2.1, b, t, c, `KPI ${i + 1}`, 30));
-  note(s, 'À retrouver à l\'identique dans Power BI : la page « Vérification » compare chaque mesure DAX à ces valeurs. Un écart serait un bug.', 4.3);
+  note(s, 'Vérifié le 02/12/2026 : sur la page « Vérification » du rapport, chaque mesure DAX égale la valeur calculée par Spark.', 4.3);
   s.addNotes('Suzanne — 2 min. Les KPI clés. 35 % de turnover Sales devient 4,8 % avec la formule générale ; 22 % et 18 % comptent des départs de toutes les années. La page Vérification du rapport compare chaque mesure Power BI à la référence Spark.');
 
   // ================================================================ Temps 3
