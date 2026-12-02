@@ -1,6 +1,6 @@
 # Texte de l'oral — Antoine (Data Engineer · Scrum Master)
 
-Présentation de référence : `J06_NomEquipe_RH_Presentation_V02.pptx`. Environ **15 minutes de parole** au total.
+Présentation de référence : `J06_NomEquipe_RH_Presentation_V03.pptx`. Environ **16 minutes de parole** au total.
 Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à ne pas oublier.
 
 ---
@@ -51,11 +51,11 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 
 ---
 
-## Slide 20 — Temps 3 · Solution et coûts (15 s)
+## Slide 21 — Temps 3 · Solution et coûts (15 s)
 
 > « Temps 3 : l'architecture retenue, pourquoi, et combien elle coûte. Et nos coûts sont mesurés, pas estimés. »
 
-## Slide 21 — Une architecture à deux vitesses (2 min)
+## Slide 22 — Une architecture à deux vitesses (2 min)
 
 > « Nous avons retenu une architecture Lambda : deux chaînes, à deux rythmes.
 > La **chaîne batch**, chaque jour : le Data Lake OneLake joue le rôle du HDFS du cours, Spark transforme les
@@ -67,7 +67,7 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 > Pourquoi pas tout en temps réel ? Parce que le batch applique toutes les règles et corrige ce que la vitesse
 > approxime : par exemple, **215 dates ambiguës** sont invisibles en temps réel. »
 
-## Slide 22 — Des coûts mesurés à chaque exécution (2 min)
+## Slide 23 — Des coûts mesurés à chaque exécution (2 min)
 
 > « Pour les coûts, nous n'avons pas voulu deviner. Chaque notebook se mesure lui-même avec **sparkMeasure**, un
 > outil open source du CERN : durée, temps processeur, lignes lues. Un script mesure aussi la consommation de
@@ -77,7 +77,7 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 > La solution complète coûte environ **93 euros par mois**. Et le premier poste, à **65 %**, ce ne sont pas les
 > serveurs : ce sont les licences Power BI. »
 
-## Slide 23 — Trois leviers FinOps (2 min)
+## Slide 24 — Trois leviers FinOps (2 min)
 
 > « Ces mesures nous ont donné trois leviers.
 > Un : **éteindre la capacité Fabric** en dehors d'une fenêtre d'une heure par jour. On passe de 226 à 7 euros
@@ -89,7 +89,7 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 > Un point d'honnêteté : Spark n'utilise que 5 % des cœurs sur nos 800 lignes. C'est assumé : Spark est là pour
 > tenir la volumétrie réelle de GlobalTech sans réécrire la chaîne. »
 
-## Slide 24 — Colab pour construire, Fabric ensuite (2 min)
+## Slide 25 — Colab pour construire, Fabric ensuite (2 min)
 
 > « Pourquoi Colab ? Parce qu'il est gratuit, sans installation, et branché sur notre Drive commun : chacun de
 > nous peut exécuter toute la chaîne depuis son navigateur.
@@ -104,7 +104,7 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 
 ---
 
-## Slide 28 — Notre recommandation (2 min, vous concluez pour l'équipe)
+## Slide 29 — Notre recommandation (2 min, vous concluez pour l'équipe)
 
 > « Notre recommandation au PDG est double.
 > **GO pour la version simple**, maintenant : la chaîne quotidienne et Power BI. Elle répond à 4 besoins sur 5,
@@ -114,10 +114,17 @@ Les phrases sont à dire avec vos mots ; les **chiffres en gras** sont ceux à n
 > Il devient un GO en phase 2 si trois conditions sont réunies : un manager désigné pour agir dans la journée,
 > des badges reçus en direct, et une alerte dès 10 heures de présence. Le prototype existe déjà. »
 
-## Slide 29 — Avancement par jalon (1 min 30)
+## Slide 30 — Toute la démarche est documentée (1 min)
 
-> « Côté pilotage : nous suivons les 7 jalons du sujet. J1, J3, J4 et J5 sont faits. Le tableau de bord, J6,
-> est généré et en cours de vérification. Les user stories du J2 sont à finaliser.
+> « Tout ce que nous venons de présenter est documenté et versionné sur GitHub : un document par Temps, le
+> compte rendu de la mise en place des données, le journal des décisions, et un site de documentation de
+> **14 pages**, où chaque flux et chaque schéma est dessiné. N'importe qui peut reprendre le projet et rejouer
+> la chaîne en **2 minutes**. »
+
+## Slide 31 — Avancement par jalon (1 min 30)
+
+> « Côté pilotage : nous suivons les 7 jalons du sujet. J1, J3, J4, J5 et J6 sont faits : le tableau de bord
+> est vérifié, les 16 KPI sont identiques. Les user stories du J2 sont à finaliser.
 > Nous travaillons en Scrum : un Kanban, un journal où **24 décisions** sont tracées, parce qu'aucune règle ne
 > change sans trace, et **11 risques** revus chaque semaine. »
 

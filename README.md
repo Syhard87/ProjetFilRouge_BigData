@@ -29,7 +29,7 @@ mkdocs serve      # http://127.0.0.1:8000
 | Temps 4 : Go / No-Go et ROI (3 scénarios) | [05_Architecture/J05_NomEquipe_RH_BusinessCase_Temps4_V01.md](05_Architecture/J05_NomEquipe_RH_BusinessCase_Temps4_V01.md) |
 | Temps 1 : qualification métier | [02_Besoins_Metier/J05_NomEquipe_RH_QualificationMetier_Temps1_V01.md](02_Besoins_Metier/J05_NomEquipe_RH_QualificationMetier_Temps1_V01.md) |
 | Temps 2 : explication fonctionnelle sans jargon | [02_Besoins_Metier/J05_NomEquipe_RH_ExplicationFonctionnelle_Temps2_V01.md](02_Besoins_Metier/J05_NomEquipe_RH_ExplicationFonctionnelle_Temps2_V01.md) |
-| **Présentation de référence** (31 slides, vidéo, notes de présentation) | `12_Soutenance/J06_NomEquipe_RH_Presentation_V02.pptx` · version courte : `J07_NomEquipe_RH_Presentation_Temps1a4_V01.pptx` |
+| **Présentation de référence** (33 slides, vidéo, notes de présentation) | `12_Soutenance/J06_NomEquipe_RH_Presentation_V03.pptx` · version courte : `J07_NomEquipe_RH_Presentation_Temps1a4_V01.pptx` |
 | Tableau de bord Power BI prêt à ouvrir (PBIP) | [08_Dashboard/PowerBI_RH/](08_Dashboard/PowerBI_RH/README.md) · `08_Dashboard/PowerBI_RH_pret_a_ouvrir.zip` |
 
 ## Jalon 1 — Comprendre et organiser
