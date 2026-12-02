@@ -1,0 +1,73 @@
+# Site de documentation : flux et schémas de la chaîne de données RH
+#   pip install mkdocs-material
+#   mkdocs serve      → http://127.0.0.1:8000 (se met à jour à chaque modification)
+#   mkdocs build      → site statique dans site/ (non versionné)
+site_name: Pipeline RH · Projet fil rouge
+site_description: Flux, schémas et coûts de la chaîne de données RH de GlobalTech Industries (groupe 6)
+site_author: NomEquipe — Hugo, Alexandre, Suzanne, Antoine
+repo_url: https://github.com/Syhard87/ProjetFilRouge_BigData
+repo_name: ProjetFilRouge_BigData
+edit_uri: edit/claude/tender-volta-04ld5l/documentation/
+docs_dir: documentation
+site_dir: site
+
+theme:
+  name: material
+  language: fr
+  icon:
+    logo: material/database-sync
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      accent: amber
+      toggle: { icon: material/weather-night, name: Mode sombre }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      accent: amber
+      toggle: { icon: material/weather-sunny, name: Mode clair }
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Accueil: index.md
+  - Flux:
+      - Vue d'ensemble (Lambda): flux/lambda.md
+      - Chaîne batch: flux/batch.md
+      - Chaîne vitesse: flux/vitesse.md
+      - Flux FinOps: flux/finops.md
+      - Collaboration et exécution: flux/collaboration.md
+  - Schémas:
+      - Tables par couche (médaillon): schemas/medaillon.md
+      - Schéma en étoile Gold: schemas/etoile.md
+      - Modèle Power BI et mesures: schemas/powerbi.md
+      - Tables FinOps: schemas/finops.md
+  - Qualité:
+      - Règles Silver et rejets: qualite/regles.md
+      - Contrôles et idempotence: qualite/controles.md
+  - Rejouer la chaîne: rejouer.md

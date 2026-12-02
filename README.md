@@ -4,6 +4,23 @@ Projet d'équipe de transformation Data, BI et IA pour GlobalTech Industries (ON
 
 Équipe : Antoine (Data Architect / Data Engineer), Suzanne (BI Developer / Data Analyst), Hugo (Business Analyst), Alexandre (Responsable Qualité, Tests, Sécurité et IA).
 
+## Documentation : flux et schémas (MkDocs)
+
+Le dossier [`documentation/`](documentation/index.md) décrit les flux (Lambda, batch, vitesse, FinOps, collaboration) et les schémas (médaillon, étoile, modèle Power BI, tables FinOps), avec des diagrammes Mermaid lisibles directement dans GitHub.
+
+```bash
+pip install mkdocs-material
+mkdocs serve      # http://127.0.0.1:8000
+```
+
+## Temps 3 — Solution et coûts (FinOps)
+
+| Livrable | Fichier |
+|---|---|
+| Note FinOps : coûts mesurés, KPI financiers, benchmark des outils et des plateformes | [05_Architecture/J04_NomEquipe_RH_FinOps_Temps3_V01.md](05_Architecture/J04_NomEquipe_RH_FinOps_Temps3_V01.md) |
+| Architecture Lambda | [05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md](05_Architecture/J04_NomEquipe_RH_ArchitectureLambda_V01.md) |
+| Notebook des coûts | `06_ETL_Data_Quality/notebooks/nb_06_finops` |
+
 ## Jalon 1 — Comprendre et organiser
 
 | Livrable | Fichier |
