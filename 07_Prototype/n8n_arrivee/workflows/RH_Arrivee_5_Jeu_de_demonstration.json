@@ -1,0 +1,238 @@
+{
+  "name": "RH_Arrivee_5_Jeu_de_demonstration",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "21741180-0bd8-5e5a-b62d-fd60d961f6d7",
+      "name": "Lancer la démonstration",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 6 déclarations fictives, soumises au VRAI formulaire du workflow 1 (comme si un manager les remplissait).\n// Adresse de n8n vue depuis n8n lui-même : à adapter si votre n8n n'écoute pas sur le port 5678.\nconst BASE = 'http://localhost:5678';\nconst j = d => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };\nconst demo = [\n  ['Camille', 'France', 'Lyon', 'Production', 'Technicienne qualité', 'CDI', 'EMP-00042', 21, 'Acceptée : 11 tâches (DPAE + Forklift)'],\n  ['Marek', 'Pologne', 'Varsovie', 'Sales', 'Commercial', 'Alternance', 'EMP-00117', 35, 'Acceptée : 10 tâches (convention école)'],\n  ['Inès', 'Espagne', 'Madrid', 'Supply Chain', 'Logisticienne', 'CDD', 'EMP-00208', 14, 'Acceptée : 11 tâches (Forklift + fin de CDD)'],\n  ['Chen', 'Chine', 'Shanghai', 'IT', 'Développeur', 'CDI', 'EMP-00311', 45, 'Acceptée : 9 tâches'],\n  ['Tom', 'France', 'Paris', 'IT', 'Développeur', 'CDD', 'EMP-99999', 10, 'Refusée : R3 manager fictif'],\n  ['Camille', 'France', 'Lyon', 'Production', 'Technicienne qualité', 'CDI', 'EMP-00042', 21, 'Refusée : R5 doublon de Camille'],\n];\nreturn demo.map(([prenom, pays, site, dep, poste, contrat, manager, d, attendu]) => ({ json: {\n  url: BASE + '/form/rh-declarer-arrivee', prenom, pays, site, departement: dep, poste, contrat, manager,\n  date_arrivee: j(d), attendu } }));"
+      },
+      "id": "4e34ace8-fdf4-5d31-90af-7f2ab1b8b89f",
+      "name": "Préparer 6 déclarations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formData",
+              "name": "field-0",
+              "value": "={{ $json.prenom }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-1",
+              "value": "={{ $json.pays }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-2",
+              "value": "={{ $json.site }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-3",
+              "value": "={{ $json.departement }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-4",
+              "value": "={{ $json.poste }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-5",
+              "value": "={{ $json.contrat }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-6",
+              "value": "={{ $json.manager }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "field-7",
+              "value": "={{ $json.date_arrivee }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2500
+            }
+          },
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "e58678fe-863e-5b83-a101-36fbb991308e",
+      "name": "Soumettre au formulaire",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "19b63ac2-4b98-5aad-9cce-869994e63b36",
+      "name": "Attendre la fin des traitements",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ],
+      "webhookId": "7e4335a6-8cfb-5c18-a7c1-1f97cb0c7e1f",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_arrivees"
+        },
+        "returnAll": true
+      },
+      "id": "97e2b8d9-d8ac-5ac7-8888-de2f589a0c27",
+      "name": "Lire les arrivées",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const attendus = $('Préparer 6 déclarations').all().map(i => i.json);\nconst arrivees = $('Lire les arrivées').all().map(i => i.json).filter(r => r.id_arrivee);\nconst vus = new Set();\nreturn attendus.map(a => {\n  const r = arrivees.filter(x => x.prenom === a.prenom && x.date_arrivee === a.date_arrivee && !vus.has(x.id_arrivee))\n                    .sort((x, y) => (x.id || 0) - (y.id || 0))[0];\n  if (r) vus.add(r.id_arrivee);\n  return { json: { prenom: a.prenom, attendu: a.attendu, id_arrivee: r ? r.id_arrivee : '(non trouvée)',\n                   statut: r ? r.statut : '?', motif: r ? r.motif : '' } };\n});"
+      },
+      "id": "312320f7-0cda-5c4a-98f5-b3261c0f9f0b",
+      "name": "Résumé de la démonstration",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Jeu de démonstration\nSoumet 6 déclarations fictives au formulaire du workflow 1 (qui doit être publié) : 4 acceptées, 2 refusées (R3, R5). Le dernier nœud compare le résultat obtenu à l'attendu.",
+        "height": 200,
+        "width": 600
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Lancer la démonstration": {
+      "main": [
+        [
+          {
+            "node": "Préparer 6 déclarations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer 6 déclarations": {
+      "main": [
+        [
+          {
+            "node": "Soumettre au formulaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Soumettre au formulaire": {
+      "main": [
+        [
+          {
+            "node": "Attendre la fin des traitements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre la fin des traitements": {
+      "main": [
+        [
+          {
+            "node": "Lire les arrivées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les arrivées": {
+      "main": [
+        [
+          {
+            "node": "Résumé de la démonstration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

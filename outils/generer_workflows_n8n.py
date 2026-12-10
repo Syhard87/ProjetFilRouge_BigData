@@ -408,6 +408,66 @@ def wf_mcp():
         "puis copier l'URL de production affichée dans le nœud « Serveur MCP RH arrivées ».", 200, 560))
 
 
+
+# =============================================================== 5. Jeu de démonstration
+JS_DEMO = """
+// 6 déclarations fictives, soumises au VRAI formulaire du workflow 1 (comme si un manager les remplissait).
+// Adresse de n8n vue depuis n8n lui-même : à adapter si votre n8n n'écoute pas sur le port 5678.
+const BASE = 'http://localhost:5678';
+const j = d => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+const demo = [
+  ['Camille', 'France', 'Lyon', 'Production', 'Technicienne qualité', 'CDI', 'EMP-00042', 21, 'Acceptée : 11 tâches (DPAE + Forklift)'],
+  ['Marek', 'Pologne', 'Varsovie', 'Sales', 'Commercial', 'Alternance', 'EMP-00117', 35, 'Acceptée : 10 tâches (convention école)'],
+  ['Inès', 'Espagne', 'Madrid', 'Supply Chain', 'Logisticienne', 'CDD', 'EMP-00208', 14, 'Acceptée : 11 tâches (Forklift + fin de CDD)'],
+  ['Chen', 'Chine', 'Shanghai', 'IT', 'Développeur', 'CDI', 'EMP-00311', 45, 'Acceptée : 9 tâches'],
+  ['Tom', 'France', 'Paris', 'IT', 'Développeur', 'CDD', 'EMP-99999', 10, 'Refusée : R3 manager fictif'],
+  ['Camille', 'France', 'Lyon', 'Production', 'Technicienne qualité', 'CDI', 'EMP-00042', 21, 'Refusée : R5 doublon de Camille'],
+];
+return demo.map(([prenom, pays, site, dep, poste, contrat, manager, d, attendu]) => ({ json: {
+  url: BASE + '/form/rh-declarer-arrivee', prenom, pays, site, departement: dep, poste, contrat, manager,
+  date_arrivee: j(d), attendu } }));
+"""
+
+JS_RESUME_DEMO = """
+const attendus = $('Préparer 6 déclarations').all().map(i => i.json);
+const arrivees = $('Lire les arrivées').all().map(i => i.json).filter(r => r.id_arrivee);
+const vus = new Set();
+return attendus.map(a => {
+  const r = arrivees.filter(x => x.prenom === a.prenom && x.date_arrivee === a.date_arrivee && !vus.has(x.id_arrivee))
+                    .sort((x, y) => (x.id || 0) - (y.id || 0))[0];
+  if (r) vus.add(r.id_arrivee);
+  return { json: { prenom: a.prenom, attendu: a.attendu, id_arrivee: r ? r.id_arrivee : '(non trouvée)',
+                   statut: r ? r.statut : '?', motif: r ? r.motif : '' } };
+});
+"""
+
+
+def wf_demo():
+    champs = ["prenom", "pays", "site", "departement", "poste", "contrat", "manager", "date_arrivee"]
+    n = [
+        noeud("Lancer la démonstration", "n8n-nodes-base.manualTrigger", 1, 0, 300),
+        code("Préparer 6 déclarations", 220, 300, JS_DEMO),
+        noeud("Soumettre au formulaire", "n8n-nodes-base.httpRequest", 4.2, 440, 300, {
+            "method": "POST", "url": "={{ $json.url }}", "sendBody": True, "contentType": "multipart-form-data",
+            "bodyParameters": {"parameters": [{"parameterType": "formData", "name": f"field-{i}",
+                                               "value": "={{ $json." + c + " }}"} for i, c in enumerate(champs)]},
+            "options": {"batching": {"batch": {"batchSize": 1, "batchInterval": 2500}},
+                        "response": {"response": {"neverError": True}}}}),
+        noeud("Attendre la fin des traitements", "n8n-nodes-base.wait", 1.1, 660, 300,
+              {"amount": 5, "unit": "seconds"}, webhookId=nid("webhook-demo-wait"), executeOnce=True),
+        dt_lire("Lire les arrivées", 880, 300, T_ARRIVEES, executeOnce=True),
+        code("Résumé de la démonstration", 1100, 300, JS_RESUME_DEMO),
+    ]
+    c = connexions(("Lancer la démonstration", 0, "Préparer 6 déclarations"),
+                   ("Préparer 6 déclarations", 0, "Soumettre au formulaire"),
+                   ("Soumettre au formulaire", 0, "Attendre la fin des traitements"),
+                   ("Attendre la fin des traitements", 0, "Lire les arrivées"),
+                   ("Lire les arrivées", 0, "Résumé de la démonstration"))
+    return workflow("RH_Arrivee_5_Jeu_de_demonstration", n, c, notes=(0, -40,
+        "## 5. Jeu de démonstration\nSoumet 6 déclarations fictives au formulaire du workflow 1 (qui doit être "
+        "publié) : 4 acceptées, 2 refusées (R3, R5). Le dernier nœud compare le résultat obtenu à l'attendu.",
+        200, 600))
+
 # =============================================================== 9. Erreurs système
 JS_ERREUR = """
 const e = $json;
@@ -431,6 +491,6 @@ if __name__ == "__main__":
     SORTIE.mkdir(parents=True, exist_ok=True)
     for f in SORTIE.glob("*.json"):
         f.unlink()
-    for wf in (wf_installation(), wf_declaration(), wf_suivi(), wf_relances(), wf_mcp(), wf_erreurs()):
+    for wf in (wf_installation(), wf_declaration(), wf_suivi(), wf_relances(), wf_mcp(), wf_demo(), wf_erreurs()):
         (SORTIE / f"{wf['name']}.json").write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{wf['name']}.json : {len(wf['nodes'])} nœuds")

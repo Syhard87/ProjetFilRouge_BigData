@@ -8,7 +8,7 @@ encadré**, et un **workflow d'arrivée**. Ce dossier contient le workflow d'arr
 applique les principes vus en cours de RPA : file d'attente, exceptions métier et système, relances, journal,
 rapport.
 
-Les 6 workflows ont été **testés de bout en bout dans n8n 2.50** : 4 tables créées, 6 déclarations dont 3
+Les 7 workflows ont été **testés de bout en bout dans n8n 2.50** : 4 tables créées, 6 déclarations dont 3
 refusées, suivi de tâches, relances jusqu'à l'escalade, serveur MCP interrogé, exception système tracée.
 
 ## Ce que fait le prototype
@@ -38,6 +38,7 @@ flowchart LR
 | `RH_Arrivee_2_Suivi_des_taches` | Formulaire `/form/rh-suivi-tache` | Un responsable passe une tâche à « Fait » ou « Bloqué » |
 | `RH_Arrivee_3_Relances_et_KPI` | Chaque matin à 8 h, ou à la main | Relance les tâches en retard, escalade au 3ᵉ retard, calcule les KPI d'onboarding |
 | `RH_Arrivee_4_Serveur_MCP` | Client MCP (`/mcp/rh-arrivees`) | Expose 4 outils en lecture seule à Claude Desktop |
+| `RH_Arrivee_5_Jeu_de_demonstration` | À la main | Soumet 6 déclarations fictives au vrai formulaire (4 acceptées, 2 refusées) et compare le résultat à l'attendu |
 | `RH_Arrivee_9_Erreurs_systeme` | Erreur d'un autre workflow | Trace chaque exception système au journal |
 
 ### Les règles métier (workflow 1)
@@ -112,6 +113,8 @@ propose les **Data tables**.
    - http://localhost:5678/form/rh-suivi-tache.
 
 ## Scénarios de démonstration
+
+**Raccourci** : importez `RH_Arrivee_5_Jeu_de_demonstration` et cliquez sur **Execute workflow**. Il remplit les tables avec 6 déclarations (le workflow 1 doit être publié). Si votre n8n n'écoute pas sur le port 5678 à l'intérieur de son conteneur, modifiez `BASE` dans le nœud « Préparer 6 déclarations ».
 
 Utilisez une date d'arrivée entre aujourd'hui et dans 6 mois.
 
