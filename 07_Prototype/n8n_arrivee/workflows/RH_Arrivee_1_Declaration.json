@@ -1,0 +1,464 @@
+{
+  "name": "RH_Arrivee_1_Declaration",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Déclarer une arrivée",
+        "formDescription": "GlobalTech · RH. Données fictives uniquement. Le manager ou le RH déclare un nouveau collaborateur : la checklist d'arrivée est créée automatiquement.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Prénom (fictif)",
+              "requiredField": true,
+              "placeholder": "ex. Léa"
+            },
+            {
+              "fieldLabel": "Pays",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "France"
+                  },
+                  {
+                    "option": "Espagne"
+                  },
+                  {
+                    "option": "Allemagne"
+                  },
+                  {
+                    "option": "Pologne"
+                  },
+                  {
+                    "option": "Chine"
+                  },
+                  {
+                    "option": "Chili"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Site",
+              "requiredField": true,
+              "placeholder": "ex. Lyon"
+            },
+            {
+              "fieldLabel": "Département",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Finance"
+                  },
+                  {
+                    "option": "HR"
+                  },
+                  {
+                    "option": "IT"
+                  },
+                  {
+                    "option": "Marketing"
+                  },
+                  {
+                    "option": "Production"
+                  },
+                  {
+                    "option": "Quality"
+                  },
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "Supply Chain"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Poste",
+              "requiredField": true,
+              "placeholder": "ex. Technicien qualité"
+            },
+            {
+              "fieldLabel": "Type de contrat",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "CDI"
+                  },
+                  {
+                    "option": "CDD"
+                  },
+                  {
+                    "option": "Alternance"
+                  },
+                  {
+                    "option": "Stage"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Matricule du manager",
+              "requiredField": true,
+              "placeholder": "EMP-00042"
+            },
+            {
+              "fieldLabel": "Date d'arrivée",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "rh-declarer-arrivee",
+          "buttonLabel": "Déclarer l'arrivée"
+        }
+      },
+      "id": "cf3b48a5-6fd4-5e77-a633-abf217a3d66a",
+      "name": "Formulaire d'arrivée",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "a963aeda-5037-5df0-80ac-e00b3d5625e9"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_arrivees"
+        },
+        "returnAll": true
+      },
+      "id": "cb3b7e11-3ba8-5f54-9a60-55bfa138f606",
+      "name": "Lire les arrivées existantes",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Règles MÉTIER R1 à R5. Une règle non respectée = exception métier : l'arrivée est enregistrée avec son motif,\n// aucune tâche n'est créée, un humain (RH) doit corriger. Jamais de nouvelle tentative automatique.\nconst f = $('Formulaire d\\'arrivée').first().json;\nconst existantes = $('Lire les arrivées existantes').all().map(i => i.json).filter(r => r.id_arrivee);\nconst PAYS = [\"France\", \"Espagne\", \"Allemagne\", \"Pologne\", \"Chine\", \"Chili\"], DEPARTEMENTS = [\"Finance\", \"HR\", \"IT\", \"Marketing\", \"Production\", \"Quality\", \"Sales\", \"Supply Chain\"];\nconst aujourd = new Date(); aujourd.setHours(0, 0, 0, 0);\nconst dateArr = new Date(f[\"Date d'arrivée\"]);\nconst jours = Math.round((dateArr - aujourd) / 86400000);\nconst prenom = String(f['Prénom (fictif)'] || '').trim();\nconst manager = String(f['Matricule du manager'] || '').trim().toUpperCase();\nconst motifs = [];\nif (!PAYS.includes(f['Pays'])) motifs.push('R1 : pays hors périmètre');\nif (!DEPARTEMENTS.includes(f['Département'])) motifs.push('R2 : département inconnu');\nif (!/^EMP-\\d{5}$/.test(manager)) motifs.push('R3 : matricule manager invalide (format EMP-00000)');\nelse if (manager === 'EMP-99999') motifs.push('R3 : manager fictif EMP-99999 (anomalie connue du référentiel)');\nif (isNaN(jours)) motifs.push('R4 : date d\\'arrivée illisible');\nelse if (jours < 0) motifs.push('R4 : date d\\'arrivée dans le passé');\nelse if (jours > 180) motifs.push('R4 : date d\\'arrivée à plus de 6 mois');\nconst doublon = existantes.find(r => r.prenom === prenom && r.date_arrivee === f[\"Date d'arrivée\"]\n  && r.departement === f['Département'] && r.statut !== 'Exception métier');\nif (doublon) motifs.push('R5 : doublon de ' + doublon.id_arrivee);\nconst id = 'ARR-' + f[\"Date d'arrivée\"].replace(/-/g, '') + '-' + String(existantes.length + 1).padStart(3, '0');\nreturn [{ json: {\n  id_arrivee: id, prenom, pays: f['Pays'], site: String(f['Site'] || '').trim(), departement: f['Département'],\n  poste: String(f['Poste'] || '').trim(), type_contrat: f['Type de contrat'], manager_id: manager,\n  date_arrivee: f[\"Date d'arrivée\"], statut: motifs.length ? 'Exception métier' : 'En cours',\n  motif: motifs.join(' ; '), cree_le: new Date().toISOString(),\n}}];"
+      },
+      "id": "1522faee-40d2-597d-b251-76d0d2e3bc21",
+      "name": "Appliquer les règles métier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_arrivees"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "437793cc-90ad-52d8-8de3-1559d3643e2c",
+      "name": "Enregistrer l'arrivée",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3b878894-f0ab-5bda-b453-a9578478cc26",
+              "leftValue": "={{ $('Appliquer les règles métier').first().json.statut }}",
+              "rightValue": "Exception métier",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "efb66d1a-bb98-56ab-8df6-37c340fc69a8",
+      "name": "Règles respectées ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// La checklist d'arrivée dépend du pays, du contrat et du département. Échéance = date d'arrivée + décalage (jours).\nconst a = $('Appliquer les règles métier').first().json;\nconst base = new Date(a.date_arrivee);\nconst ech = d => { const x = new Date(base); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };\nconst t = [\n  ['Contrat signé et archivé', 'RH', -10],\n  ['Dossier administratif complet', 'RH', -5],\n  ['Compte informatique et messagerie', 'IT', -3],\n  ['Poste de travail et matériel', 'IT', -2],\n  [\"Badge d'accès au site\", 'Services généraux', -1],\n  ['Parrain désigné', 'Manager', -5],\n  [\"Plan d'intégration partagé\", 'Manager', 0],\n  ['Formation obligatoire Safety L1', 'Formation', 7],\n  [\"Rapport d'étonnement (J+30)\", 'Manager', 30],\n];\nif (a.pays === 'France') t.push([\"Déclaration préalable à l'embauche (DPAE)\", 'RH', -1]);\nif (['Production', 'Supply Chain'].includes(a.departement)) t.push(['Formation obligatoire Forklift', 'Formation', 14]);\nif (['Alternance', 'Stage'].includes(a.type_contrat)) t.push([\"Convention avec l'école\", 'RH', -10]);\nif (a.type_contrat === 'CDD') t.push(['Date de fin de contrat saisie', 'RH', -5]);\nreturn t.map(([tache, responsable, d], i) => ({ json: {\n  id_tache: a.id_arrivee + '-T' + String(i + 1).padStart(2, '0'), id_arrivee: a.id_arrivee, tache, responsable,\n  echeance: ech(d), statut: 'À faire', tentatives: 0, derniere_maj: new Date().toISOString(), commentaire: '',\n}}));"
+      },
+      "id": "1d426477-1b25-5dfe-868f-8a9a51127c11",
+      "name": "Créer la checklist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "68c2e6a7-38f7-5c31-814d-62669f8e3129",
+      "name": "Enregistrer les tâches",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const a = $('Appliquer les règles métier').first().json;\nconst ok = a.statut !== 'Exception métier';\nconst n = ok ? $('Créer la checklist').all().length : 0;\nreturn [{ json: { horodatage: new Date().toISOString(), workflow: 'RH_Arrivee_1_Declaration', id_arrivee: a.id_arrivee,\n  etape: 'Déclaration', resultat: ok ? 'Succès : ' + n + ' tâches créées' : 'Exception métier', motif: a.motif } }];"
+      },
+      "id": "83179add-040f-5f3f-a6a8-320eab6709c3",
+      "name": "Ligne de journal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_journal_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "85790099-d584-5751-ad5a-7b78e6793a2f",
+      "name": "Écrire au journal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $('Appliquer les règles métier').first().json.statut === 'Exception métier' ? 'Arrivée refusée' : 'Arrivée enregistrée' }}",
+        "completionMessage": "={{ $('Appliquer les règles métier').first().json.statut === 'Exception métier' ? 'Exception métier : ' + $('Appliquer les règles métier').first().json.motif + '. Le RH doit corriger la déclaration.' : 'Arrivée ' + $('Appliquer les règles métier').first().json.id_arrivee + ' : ' + $('Ligne de journal').first().json.resultat + '.' }}",
+        "options": {}
+      },
+      "id": "16ff5df1-2c09-5f1a-a6cf-554f87ffae43",
+      "name": "Confirmation",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Déclarer une arrivée\nFormulaire → règles métier R1 à R5 → arrivée enregistrée → checklist créée (la « file d'attente » des tâches) → journal. Une règle non respectée = **exception métier** : pas de tâche, motif affiché, un humain corrige.",
+        "height": 220,
+        "width": 700
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Formulaire d'arrivée": {
+      "main": [
+        [
+          {
+            "node": "Lire les arrivées existantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les arrivées existantes": {
+      "main": [
+        [
+          {
+            "node": "Appliquer les règles métier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appliquer les règles métier": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer l'arrivée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer l'arrivée": {
+      "main": [
+        [
+          {
+            "node": "Règles respectées ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Règles respectées ?": {
+      "main": [
+        [
+          {
+            "node": "Créer la checklist",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ligne de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la checklist": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer les tâches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer les tâches": {
+      "main": [
+        [
+          {
+            "node": "Ligne de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ligne de journal": {
+      "main": [
+        [
+          {
+            "node": "Écrire au journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Écrire au journal": {
+      "main": [
+        [
+          {
+            "node": "Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

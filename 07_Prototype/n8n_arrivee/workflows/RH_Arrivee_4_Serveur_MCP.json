@@ -1,0 +1,180 @@
+{
+  "name": "RH_Arrivee_4_Serveur_MCP",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "rh-arrivees",
+        "authentication": "none",
+        "instructions": "Outils en LECTURE SEULE sur le suivi des arrivées (onboarding) de GlobalTech RH. Données fictives. Ne jamais déduire ni divulguer d'information personnelle : seulement des prénoms fictifs, des statuts, des échéances et des KPI agrégés."
+      },
+      "id": "ceeee6e2-c512-5d9a-a907-3ff48ab224b7",
+      "name": "Serveur MCP RH arrivées",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "webhookId": "2e7c2571-7495-5f77-9fa7-0f917fef1b48"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Liste les arrivées déclarées : id_arrivee, prénom fictif, pays, département, poste, contrat, date d'arrivée, statut (En cours ou Exception métier) et motif.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_arrivees"
+        },
+        "returnAll": true
+      },
+      "id": "a3097a46-d623-537d-af00-41de043040be",
+      "name": "lister_arrivees",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Liste les tâches d'arrivée (la file d'attente) : id_tache, id_arrivee, tâche, responsable, échéance, statut (À faire, Fait, Bloqué, En retard, Escaladé RH) et nombre de relances.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "returnAll": true
+      },
+      "id": "49506e90-1f36-54ad-b25e-5dbc1a1f4666",
+      "name": "lister_taches_arrivee",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Historique des KPI d'onboarding calculés chaque matin : arrivées, exceptions métier, tâches faites, en retard, escaladées, taux de complétion et taux à temps (en %).",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_kpi_arrivee"
+        },
+        "returnAll": true
+      },
+      "id": "75b23dda-2554-5a60-b6e0-4adc992b43b9",
+      "name": "kpi_arrivees",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Journal de chaque passage des workflows d'arrivée : horodatage, workflow, étape, résultat, motif.",
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_journal_arrivee"
+        },
+        "returnAll": true
+      },
+      "id": "d8757860-2b5c-5071-8e55-bfbc2c9c0459",
+      "name": "journal_arrivees",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Serveur MCP\nExpose 4 outils en lecture seule à un client MCP (Claude Desktop). Activer le workflow, puis copier l'URL de production affichée dans le nœud « Serveur MCP RH arrivées ».",
+        "height": 200,
+        "width": 560
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ]
+    }
+  ],
+  "connections": {
+    "lister_arrivees": {
+      "ai_tool": [
+        [
+          {
+            "node": "Serveur MCP RH arrivées",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lister_taches_arrivee": {
+      "ai_tool": [
+        [
+          {
+            "node": "Serveur MCP RH arrivées",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "kpi_arrivees": {
+      "ai_tool": [
+        [
+          {
+            "node": "Serveur MCP RH arrivées",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "journal_arrivees": {
+      "ai_tool": [
+        [
+          {
+            "node": "Serveur MCP RH arrivées",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

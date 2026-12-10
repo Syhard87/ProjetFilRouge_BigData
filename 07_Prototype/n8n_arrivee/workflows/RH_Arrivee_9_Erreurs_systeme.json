@@ -1,0 +1,105 @@
+{
+  "name": "RH_Arrivee_9_Erreurs_systeme",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cf17ce24-9ca3-5ce1-92e4-662b9357496d",
+      "name": "En cas d'erreur",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $json;\nreturn [{ json: { horodatage: new Date().toISOString(), workflow: (e.workflow && e.workflow.name) || 'inconnu',\n  id_arrivee: '', etape: (e.execution && e.execution.lastNodeExecuted) || 'inconnue',\n  resultat: 'Exception système', motif: String((e.execution && e.execution.error && e.execution.error.message) || 'erreur technique').slice(0, 300) } }];"
+      },
+      "id": "1de34614-f1e1-5359-93dc-2e44e269be65",
+      "name": "Décrire l'erreur",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_journal_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "85790099-d584-5751-ad5a-7b78e6793a2f",
+      "name": "Écrire au journal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "## 9. Exceptions système\nAprès 3 tentatives ratées d'un nœud (panne, base indisponible…), le workflow en échec arrive ici : l'erreur est tracée au journal comme **Exception système**.",
+        "height": 180,
+        "width": 520
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ]
+    }
+  ],
+  "connections": {
+    "En cas d'erreur": {
+      "main": [
+        [
+          {
+            "node": "Décrire l'erreur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Décrire l'erreur": {
+      "main": [
+        [
+          {
+            "node": "Écrire au journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

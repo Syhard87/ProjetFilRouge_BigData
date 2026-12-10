@@ -1,0 +1,363 @@
+{
+  "name": "RH_Arrivee_3_Relances_et_KPI",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "5c458a87-b829-5ae1-99c3-c32c3ed21f6d",
+      "name": "Chaque matin à 8 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "853f6351-f92a-5fd5-b255-6b1b5a862ef2",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "returnAll": true
+      },
+      "id": "b976eb07-0cb9-5f29-8358-2124a18fa64d",
+      "name": "Lire toutes les tâches",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_arrivees"
+        },
+        "returnAll": true
+      },
+      "id": "893d0c39-7a7f-546d-9feb-b601c06de215",
+      "name": "Lire toutes les arrivées",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Chaque matin : une tâche non faite et en retard est relancée (tentatives + 1). Au 3e retard constaté, elle est\n// ESCALADÉE au RH (comme « Abandon » en RPA : un humain prend le relais). Puis calcul des KPI d'onboarding.\nconst taches = $('Lire toutes les tâches').all().map(i => i.json).filter(r => r.id_tache);\nconst arrivees = $('Lire toutes les arrivées').all().map(i => i.json).filter(r => r.id_arrivee);\nconst auj = new Date().toISOString().slice(0, 10), maintenant = new Date().toISOString();\nconst majs = [];\nfor (const t of taches) {\n  if (t.statut === 'Fait' || t.statut === 'Escaladé RH') continue;\n  if (t.echeance >= auj) continue;\n  const tentatives = (Number(t.tentatives) || 0) + 1;\n  majs.push({ id_tache: t.id_tache, id_arrivee: t.id_arrivee, tache: t.tache, responsable: t.responsable,\n    statut: tentatives >= 3 ? 'Escaladé RH' : 'En retard', tentatives, derniere_maj: maintenant,\n    commentaire: (tentatives >= 3 ? 'Escaladé au RH après 3 relances' : 'Relance n° ' + tentatives) });\n}\nconst etat = id => (majs.find(m => m.id_tache === id) || taches.find(t => t.id_tache === id)).statut;\nconst faites = taches.filter(t => t.statut === 'Fait');\nconst aTemps = faites.filter(t => String(t.derniere_maj).slice(0, 10) <= t.echeance);\nconst kpi = { date_calcul: maintenant, nb_arrivees: arrivees.filter(a => a.statut !== 'Exception métier').length,\n  nb_exceptions_metier: arrivees.filter(a => a.statut === 'Exception métier').length,\n  taches_total: taches.length, taches_faites: faites.length,\n  taches_en_retard: taches.filter(t => etat(t.id_tache) === 'En retard').length,\n  taches_escaladees: taches.filter(t => etat(t.id_tache) === 'Escaladé RH').length,\n  taux_completion: taches.length ? Math.round(1000 * faites.length / taches.length) / 10 : 0,\n  taux_a_temps: faites.length ? Math.round(1000 * aTemps.length / faites.length) / 10 : 0 };\nreturn [{ json: { majs, kpi, journal: majs.map(m => ({ horodatage: maintenant, workflow: 'RH_Arrivee_3_Relances',\n  id_arrivee: m.id_arrivee, etape: 'Relance ' + m.id_tache, resultat: m.statut,\n  motif: m.responsable + ' : ' + m.tache + ' (' + m.commentaire + ')' })) } }];"
+      },
+      "id": "872abe8e-3971-53ae-a0b0-c767d3eda033",
+      "name": "Calculer relances et KPI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Calculer relances et KPI').first().json.majs.map(j => ({ json: j }));"
+      },
+      "id": "cc4ecce7-7939-57ff-8401-0c5a08d7cefb",
+      "name": "Tâches à relancer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id_tache",
+              "condition": "eq",
+              "keyValue": "={{ $json.id_tache }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "statut": "={{ $json.statut }}",
+            "tentatives": "={{ $json.tentatives }}",
+            "derniere_maj": "={{ $json.derniere_maj }}",
+            "commentaire": "={{ $json.commentaire }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5bfdeb7a-e360-56a3-99a9-63fca0f1ca20",
+      "name": "Mettre à jour la file",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Calculer relances et KPI').first().json.journal.map(j => ({ json: j }));"
+      },
+      "id": "29155dca-fedf-5588-b9aa-e875b869c14a",
+      "name": "Lignes de journal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_journal_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "85790099-d584-5751-ad5a-7b78e6793a2f",
+      "name": "Écrire au journal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Calculer relances et KPI').first().json.kpi }];"
+      },
+      "id": "9aabb7e1-f709-55d7-899e-8c5f8e50ba15",
+      "name": "KPI du jour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_kpi_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "bb72c000-f447-580d-a4c5-628ab2cb071b",
+      "name": "Enregistrer les KPI",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        460
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "content": "## 3. Relances, escalade, KPI\nChaque matin : tâche en retard → relance (tentatives + 1). Au 3e retard → **Escaladé RH**. Puis KPI d'onboarding : taux de complétion, taux à temps, retards, escalades.",
+        "height": 200,
+        "width": 640
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Chaque matin à 8 h": {
+      "main": [
+        [
+          {
+            "node": "Lire toutes les tâches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Lire toutes les tâches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire toutes les tâches": {
+      "main": [
+        [
+          {
+            "node": "Lire toutes les arrivées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire toutes les arrivées": {
+      "main": [
+        [
+          {
+            "node": "Calculer relances et KPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer relances et KPI": {
+      "main": [
+        [
+          {
+            "node": "Tâches à relancer",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Lignes de journal",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "KPI du jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tâches à relancer": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour la file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lignes de journal": {
+      "main": [
+        [
+          {
+            "node": "Écrire au journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KPI du jour": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer les KPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

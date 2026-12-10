@@ -1,0 +1,323 @@
+{
+  "name": "RH_Arrivee_0_Installation",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9ef15fd7-f3e9-5e7b-9dd6-a9c88dc74d03",
+      "name": "Lancer l'installation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "rh_arrivees",
+        "columns": {
+          "column": [
+            {
+              "name": "id_arrivee",
+              "type": "string"
+            },
+            {
+              "name": "prenom",
+              "type": "string"
+            },
+            {
+              "name": "pays",
+              "type": "string"
+            },
+            {
+              "name": "site",
+              "type": "string"
+            },
+            {
+              "name": "departement",
+              "type": "string"
+            },
+            {
+              "name": "poste",
+              "type": "string"
+            },
+            {
+              "name": "type_contrat",
+              "type": "string"
+            },
+            {
+              "name": "manager_id",
+              "type": "string"
+            },
+            {
+              "name": "date_arrivee",
+              "type": "string"
+            },
+            {
+              "name": "statut",
+              "type": "string"
+            },
+            {
+              "name": "motif",
+              "type": "string"
+            },
+            {
+              "name": "cree_le",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "55c188a8-17e5-5ec9-abfe-ac3d9fbaf4f5",
+      "name": "Créer la table rh_arrivees",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "rh_taches_arrivee",
+        "columns": {
+          "column": [
+            {
+              "name": "id_tache",
+              "type": "string"
+            },
+            {
+              "name": "id_arrivee",
+              "type": "string"
+            },
+            {
+              "name": "tache",
+              "type": "string"
+            },
+            {
+              "name": "responsable",
+              "type": "string"
+            },
+            {
+              "name": "echeance",
+              "type": "string"
+            },
+            {
+              "name": "statut",
+              "type": "string"
+            },
+            {
+              "name": "tentatives",
+              "type": "number"
+            },
+            {
+              "name": "derniere_maj",
+              "type": "string"
+            },
+            {
+              "name": "commentaire",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "89f1ebe4-f114-580e-82d0-2256f8193460",
+      "name": "Créer la table rh_taches_arrivee",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "rh_journal_arrivee",
+        "columns": {
+          "column": [
+            {
+              "name": "horodatage",
+              "type": "string"
+            },
+            {
+              "name": "workflow",
+              "type": "string"
+            },
+            {
+              "name": "id_arrivee",
+              "type": "string"
+            },
+            {
+              "name": "etape",
+              "type": "string"
+            },
+            {
+              "name": "resultat",
+              "type": "string"
+            },
+            {
+              "name": "motif",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "a72eba7f-311f-5a06-a657-3c7b1dbe1900",
+      "name": "Créer la table rh_journal_arrivee",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "rh_kpi_arrivee",
+        "columns": {
+          "column": [
+            {
+              "name": "date_calcul",
+              "type": "string"
+            },
+            {
+              "name": "nb_arrivees",
+              "type": "number"
+            },
+            {
+              "name": "nb_exceptions_metier",
+              "type": "number"
+            },
+            {
+              "name": "taches_total",
+              "type": "number"
+            },
+            {
+              "name": "taches_faites",
+              "type": "number"
+            },
+            {
+              "name": "taches_en_retard",
+              "type": "number"
+            },
+            {
+              "name": "taches_escaladees",
+              "type": "number"
+            },
+            {
+              "name": "taux_completion",
+              "type": "number"
+            },
+            {
+              "name": "taux_a_temps",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "455469a5-07fb-557b-90e5-174075520731",
+      "name": "Créer la table rh_kpi_arrivee",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## Installation (une seule fois)\nCrée les 4 tables du prototype : arrivées, tâches (la file d'attente), journal et KPI. Si une table existe déjà, elle est réutilisée : relancer ne casse rien.",
+        "height": 200,
+        "width": 560
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Lancer l'installation": {
+      "main": [
+        [
+          {
+            "node": "Créer la table rh_arrivees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la table rh_arrivees": {
+      "main": [
+        [
+          {
+            "node": "Créer la table rh_taches_arrivee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la table rh_taches_arrivee": {
+      "main": [
+        [
+          {
+            "node": "Créer la table rh_journal_arrivee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la table rh_journal_arrivee": {
+      "main": [
+        [
+          {
+            "node": "Créer la table rh_kpi_arrivee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

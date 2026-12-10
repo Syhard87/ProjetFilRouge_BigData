@@ -1,0 +1,339 @@
+{
+  "name": "RH_Arrivee_2_Suivi_des_taches",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Mettre à jour une tâche d'arrivée",
+        "formDescription": "Indiquez l'identifiant de la tâche (ex. ARR-20270115-001-T03) et son nouvel état.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Identifiant de la tâche",
+              "requiredField": true,
+              "placeholder": "ARR-20270115-001-T03"
+            },
+            {
+              "fieldLabel": "Nouveau statut",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Fait"
+                  },
+                  {
+                    "option": "Bloqué"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Commentaire",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "rh-suivi-tache",
+          "buttonLabel": "Enregistrer"
+        }
+      },
+      "id": "bdc75c76-d8c5-510b-ba0a-4038055f9583",
+      "name": "Formulaire de suivi",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "1fd7e784-7d3f-517e-9c5e-22d5ce47a6c9"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "returnAll": true
+      },
+      "id": "18ef0007-7e3d-59ee-af11-46738b54795a",
+      "name": "Lire les tâches",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        300
+      ],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un responsable (RH, IT, manager…) signale l'avancement d'une tâche.\nconst f = $('Formulaire de suivi').first().json;\nconst id = String(f['Identifiant de la tâche'] || '').trim().toUpperCase();\nconst t = $('Lire les tâches').all().map(i => i.json).find(r => r.id_tache === id);\nconst maintenant = new Date().toISOString();\nif (!t) return [{ json: { trouve: false, id_tache: id, id_arrivee: '', motif: 'Tâche introuvable : ' + id } }];\nconst statut = f['Nouveau statut'] === 'Fait' ? 'Fait' : 'Bloqué';\nreturn [{ json: { trouve: true, id_tache: id, id_arrivee: t.id_arrivee, tache: t.tache, statut,\n  derniere_maj: maintenant, commentaire: String(f['Commentaire'] || '').slice(0, 300),\n  motif: statut === 'Bloqué' ? 'Bloqué : ' + (f['Commentaire'] || 'sans précision') : '' } }];"
+      },
+      "id": "794ff430-7ecb-57b9-9c03-031bc1d1d43a",
+      "name": "Préparer la mise à jour",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8e3f2370-df8a-5e30-af79-4919d0972d8f",
+              "leftValue": "={{ $json.trouve }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "dab5b034-4186-50ec-8294-e368c237dcae",
+      "name": "Tâche trouvée ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_taches_arrivee"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id_tache",
+              "condition": "eq",
+              "keyValue": "={{ $json.id_tache }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "statut": "={{ $json.statut }}",
+            "derniere_maj": "={{ $json.derniere_maj }}",
+            "commentaire": "={{ $json.commentaire }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "94e7781e-1f82-5f0b-8152-503a41bc380f",
+      "name": "Mettre la tâche à jour",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Préparer la mise à jour').first().json;\nreturn [{ json: { horodatage: new Date().toISOString(), workflow: 'RH_Arrivee_2_Suivi', id_arrivee: s.id_arrivee,\n  etape: 'Suivi ' + s.id_tache, resultat: !s.trouve ? 'Exception métier' : s.statut, motif: s.motif } }];"
+      },
+      "id": "83179add-040f-5f3f-a6a8-320eab6709c3",
+      "name": "Ligne de journal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rh_journal_arrivee"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "85790099-d584-5751-ad5a-7b78e6793a2f",
+      "name": "Écrire au journal",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $('Préparer la mise à jour').first().json.trouve ? 'Tâche mise à jour' : 'Tâche introuvable' }}",
+        "completionMessage": "={{ $('Préparer la mise à jour').first().json.trouve ? $('Préparer la mise à jour').first().json.id_tache + ' : ' + $('Préparer la mise à jour').first().json.statut : $('Préparer la mise à jour').first().json.motif + '. Vérifiez l\\'identifiant.' }}",
+        "options": {}
+      },
+      "id": "16ff5df1-2c09-5f1a-a6cf-554f87ffae43",
+      "name": "Confirmation",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Suivi des tâches\nChaque responsable passe sa tâche à **Fait** ou **Bloqué**. Un identifiant inconnu = exception métier, tracée au journal.",
+        "height": 180,
+        "width": 560
+      },
+      "id": "da86b711-b33f-5b14-80ee-738b2e2d39d7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Formulaire de suivi": {
+      "main": [
+        [
+          {
+            "node": "Lire les tâches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les tâches": {
+      "main": [
+        [
+          {
+            "node": "Préparer la mise à jour",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer la mise à jour": {
+      "main": [
+        [
+          {
+            "node": "Tâche trouvée ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tâche trouvée ?": {
+      "main": [
+        [
+          {
+            "node": "Mettre la tâche à jour",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ligne de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mettre la tâche à jour": {
+      "main": [
+        [
+          {
+            "node": "Ligne de journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ligne de journal": {
+      "main": [
+        [
+          {
+            "node": "Écrire au journal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Écrire au journal": {
+      "main": [
+        [
+          {
+            "node": "Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Paris"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

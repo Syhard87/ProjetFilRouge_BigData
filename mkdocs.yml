@@ -70,5 +70,6 @@ nav:
   - Qualité:
       - Règles Silver et rejets: qualite/regles.md
       - Contrôles et idempotence: qualite/controles.md
+  - "Prototype : workflow d'arrivée (n8n)": prototype_arrivee.md
   - "Temps 4 : Go / No-Go": decision.md
   - Rejouer la chaîne: rejouer.md
